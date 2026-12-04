@@ -13,6 +13,7 @@ use crate::auth::{cookie_hapus_sesi, cookie_sesi, token_dari_cookie};
 use crate::error::AppError;
 use crate::models::pengguna::PenggunaLogin;
 use crate::services;
+use crate::services::batas_login::PESAN_TERBLOKIR;
 use crate::state::AppState;
 use crate::views::{Layout, ParamPesan, render};
 
@@ -45,22 +46,38 @@ pub async fn proses_login(
     jar: CookieJar,
     Form(form): Form<LoginForm>,
 ) -> Result<Response, AppError> {
+    let sekarang = Utc::now();
+
+    // Username yang sudah 5 kali mencoba tanpa berhasil dalam 15 menit ditolak
+    // sebelum password diperiksa, termasuk jika kali ini password-nya benar.
+    if !state.batas_login.izinkan(&form.username, sekarang) {
+        tracing::warn!(username = %form.username.trim(), "login diblokir sementara");
+        let html = render(&HalamanLogin {
+            layout: Layout::tamu("Masuk"),
+            username: form.username,
+            error: Some(PESAN_TERBLOKIR.to_string()),
+        })?;
+        return Ok((StatusCode::TOO_MANY_REQUESTS, html).into_response());
+    }
+
     let hasil = services::auth::login(
         &state.db,
         &form.username,
         &form.password,
-        Utc::now(),
+        sekarang,
         state.config.lama_sesi_jam,
     )
     .await;
 
     match hasil {
         Ok(sesi) => {
+            state.batas_login.reset(&form.username);
             tracing::info!(username = %sesi.pengguna.username, "login berhasil");
             let jar = jar.add(cookie_sesi(sesi.token, state.config.cookie_secure));
             Ok((jar, Redirect::to("/")).into_response())
         }
         Err(AppError::Validasi(pesan)) => {
+            // Percobaan ini sudah tercatat oleh `izinkan` di atas.
             // Password tidak pernah ditulis ke log; username boleh.
             tracing::warn!(username = %form.username.trim(), "login gagal");
             let html = render(&HalamanLogin {

@@ -5,7 +5,6 @@ use std::time::Duration;
 
 use anyhow::Context;
 use chrono::Utc;
-use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
@@ -61,11 +60,12 @@ async fn main() -> anyhow::Result<()> {
         );
     }
 
-    // Tugas latar: bersihkan sesi kedaluwarsa setiap jam.
-    tokio::spawn(bersihkan_sesi_berkala(db.clone()));
-
     let alamat = config.alamat_server;
     let state = AppState::baru(db, config);
+
+    // Tugas latar: bersihkan sesi kedaluwarsa dan catatan login gagal setiap jam.
+    tokio::spawn(bersihkan_berkala(state.clone()));
+
     let app = buat_app(state);
 
     let listener = TcpListener::bind(alamat)
@@ -82,20 +82,25 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Menghapus sesi kedaluwarsa setiap jam, selama server berjalan.
+/// Setiap jam, selama server berjalan: menghapus sesi kedaluwarsa dan
+/// catatan login gagal yang sudah lewat 15 menit.
 ///
 /// `tokio::spawn` menjalankan fungsi ini sebagai tugas terpisah. Karena tugas
 /// itu bisa hidup lebih lama dari `main`, ia harus memiliki datanya sendiri:
-/// itulah sebabnya pool di-clone lalu dipindahkan (`move`) ke sini.
-async fn bersihkan_sesi_berkala(db: PgPool) {
+/// itulah sebabnya state di-clone lalu dipindahkan (`move`) ke sini. Clone
+/// `AppState` murah, dan `batas_login` di dalamnya menunjuk ke objek yang sama
+/// dengan yang dipakai handler login, karena dibungkus `Arc`.
+async fn bersihkan_berkala(state: AppState) {
     let mut jeda = tokio::time::interval(Duration::from_secs(60 * 60));
     loop {
         jeda.tick().await;
-        match services::auth::bersihkan_sesi_kedaluwarsa(&db, Utc::now()).await {
+        let sekarang = Utc::now();
+        match services::auth::bersihkan_sesi_kedaluwarsa(&state.db, sekarang).await {
             Ok(0) => {}
             Ok(jumlah) => tracing::info!(jumlah, "sesi kedaluwarsa dibersihkan"),
             Err(error) => tracing::warn!(%error, "gagal membersihkan sesi kedaluwarsa"),
         }
+        state.batas_login.bersihkan(sekarang);
     }
 }
 

@@ -6,6 +6,7 @@
 use sqlx::PgPool;
 
 pub mod auth;
+pub mod batas_login;
 pub mod keranjang;
 pub mod laporan;
 pub mod pengaturan;

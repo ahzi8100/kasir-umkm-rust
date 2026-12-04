@@ -66,7 +66,10 @@ pub async fn daftar(
 }
 
 /// Isian form tambah pengguna, apa adanya dari browser.
-#[derive(Debug, Default, Deserialize)]
+///
+/// Tanpa `Debug`, karena berisi password: dengan begitu struct ini tidak bisa
+/// tak sengaja tercetak ke log lewat `{:?}`.
+#[derive(Default, Deserialize)]
 pub struct PenggunaForm {
     username: String,
     nama: String,

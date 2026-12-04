@@ -424,3 +424,80 @@ Microsoft Excel berbahasa Indonesia (formatnya sudah sesuai: BOM UTF-8, pemisah
 - Label hari di grafik memakai nama hari Indonesia singkat (Sen, Sel, ...).
 - Lebar batang dikirim lewat atribut `style`, sesuai dokumen; CSP Tahap 7 sudah
   mengizinkan `style-src 'unsafe-inline'`.
+
+## Tahap 7 — Pengerasan kualitas dan keamanan
+
+**Status:** selesai · tag `tahap-7`
+
+**Yang dibangun**
+
+- Header keamanan di semua respons, termasuk halaman error dan file statis
+  (`SetResponseHeaderLayer::overriding`): CSP persis seperti dokumen,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`.
+- `src/services/batas_login.rs`: maksimal 5 percobaan login tanpa berhasil per
+  username dalam 15 menit, disimpan di memori (`Arc<BatasLogin>` di `AppState`,
+  data di dalam `Mutex`). Ditolak dengan status 429 dan pesan "Terlalu banyak
+  percobaan, coba lagi nanti". Tugas latar setiap jam juga membuang catatan lama.
+- Batas body request 64 KB (`RequestBodyLimitLayer`) dan timeout 30 detik
+  (`TimeoutLayer`).
+- Penampil error kini juga menangani error yang tidak lewat `AppError`:
+  penolakan extractor axum (400/422/415), metode salah (405), file statis tidak
+  ada (404), body terlalu besar (413), dan timeout. Semuanya menjadi halaman ramah
+  berbahasa Indonesia, atau teks polos untuk htmx (ditampilkan `app.js`).
+- Halaman error 403/404/500 dan penanganan `htmx:responseError` di `app.js` sudah
+  ada sejak Tahap 1–2; di tahap ini diperluas seperti di atas.
+- Tinjauan kode: tidak ada `unwrap()`/`expect()` di kode aplikasi (di luar startup
+  dan tes); `Config` dan struct form berisi password tidak men-derive `Debug`
+  (`PenggunaForm` diperbaiki); log hanya memuat username, bukan password, token,
+  atau hash; template tanpa JavaScript inline dan tanpa `|safe`.
+
+**Cara mencoba**
+
+```bash
+curl -I http://localhost:3000/login     # tiga header keamanan terlihat
+```
+
+- Login dengan password salah 5 kali: percobaan ke-6 ditolak, walaupun
+  password-nya benar. Username lain tetap bisa login.
+- Buka `/transaksi/abc` atau `/static/tidak-ada.css`: halaman error ramah.
+
+**Tes:** `tests/akses.rs` berisi matriks hak akses berbasis tabel: setiap rute di
+bagian 9 (47 baris) diuji sebagai tamu, kasir, dan pemilik. Tamu diarahkan ke
+`/login`, kasir mendapat 403 di rute pemilik, dan peran yang berhak tidak pernah
+mendapat 404/405/500. Ada juga tes tamu htmx yang mendapat `HX-Redirect`.
+`tests/keamanan.rs`: CSP sesuai dokumen, header di semua jenis respons (HEAD,
+halaman, statis, redirect, 403, 404, health), blokir setelah 5 percobaan, reset
+setelah berhasil, body > 64 KB dengan dan tanpa `Content-Length`, penolakan di luar
+handler, halaman error. Unit test `BatasLogin`, termasuk 20 thread bersamaan yang
+hanya 5 di antaranya diizinkan. Total 142 tes lulus.
+
+**Verifikasi manual:** `curl -I` menampilkan ketiga header. Di Chrome, 20 halaman
+(semua halaman bagian 9 ditambah halaman error 404 dan 400) dan alur htmx kasir
+(cari, tambah ke keranjang) dicek tanpa satu pun pelanggaran CSP. Pelanggaran
+dibaca lewat `ReportingObserver` dengan `buffered: true`, karena alat pembaca
+console tidak menangkap pesan CSP dari browser. Cara deteksi ini sudah dibuktikan
+dengan menyisipkan skrip inline secara sengaja: skrip itu diblokir dan
+pelanggarannya terbaca. Timeout 30 detik tidak dites otomatis karena tes harus
+menunggu 30 detik; konfigurasinya dicek lewat kode dan saat kompilasi.
+
+**Keputusan di luar dokumen**
+
+- Timeout memakai status 503, bukan 408 bawaan lama `tower-http`. Chrome mengirim
+  ulang request, termasuk POST, yang dibalas 408 di koneksi keep-alive, padahal di
+  sini handler-nya yang lambat.
+- Percobaan login dicatat *sebelum* password diperiksa, lalu dihapus jika login
+  berhasil. Pemeriksaan dan pencatatan berada dalam satu kunci `Mutex`, sehingga
+  request yang datang bersamaan tidak bisa melewati batas 5.
+- Username dinormalkan (`trim` + huruf kecil) sebelum dihitung. Percobaan yang
+  ditolak karena blokir tidak ikut dicatat, jadi blokir berakhir 15 menit setelah
+  percobaan tercatat yang paling lama (jendela bergeser).
+- Pembatas memakai username saja, sesuai dokumen. Konsekuensinya, orang lain bisa
+  sengaja mengunci akun seseorang selama 15 menit. Ini diterima untuk toko kecil;
+  pembatas per IP ditunda (bagian 14).
+- Halaman error memakai layout tamu (tanpa menu), juga untuk pengguna yang sudah
+  login, agar halaman error tidak perlu membaca sesi.
+- Batas 64 KB berlaku untuk semua request. Batas bawaan axum (2 MB) tetap ada,
+  tetapi yang lebih kecil yang berlaku.
+- Tes matriks membuat sesi langsung lewat `services::auth::buat_sesi` (tanpa
+  argon2) dan memakai sesi baru di setiap request, sehingga `/logout` dan aksi
+  lain tidak saling memengaruhi.

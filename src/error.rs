@@ -131,9 +131,84 @@ pub async fn tampilkan_error(request: Request, next: Next) -> Response {
     let htmx = views::adalah_htmx(request.headers());
     let respons = next.run(request).await;
 
-    match respons.extensions().get::<ErrorTertunda>().cloned() {
-        Some(error) => respons_error(error, htmx),
+    if let Some(error) = respons.extensions().get::<ErrorTertunda>().cloned() {
+        return respons_error(error, htmx);
+    }
+    match penolakan_luar(&respons) {
+        Some(pesan) => respons_penolakan(respons.status(), pesan, htmx),
         None => respons,
+    }
+}
+
+/// Status yang dipakai `TimeoutLayer` saat request melewati 30 detik.
+///
+/// Sengaja bukan 408: Chrome mengirim ulang request (termasuk POST) yang dibalas
+/// 408 di koneksi keep-alive, padahal di sini handler-nya yang lambat.
+pub const STATUS_TIMEOUT: StatusCode = StatusCode::SERVICE_UNAVAILABLE;
+
+/// Mengenali error yang tidak berasal dari `AppError`: penolakan extractor axum
+/// (misalnya form yang tidak bisa dibaca), batas ukuran body, timeout, metode
+/// yang salah, dan file statis yang tidak ada. Respons seperti itu berupa teks
+/// polos berbahasa Inggris atau kosong; di sini diberi pesan yang ramah.
+///
+/// Respons HTML dibiarkan, misalnya halaman login gagal dengan status 422.
+fn penolakan_luar(respons: &Response) -> Option<&'static str> {
+    let content_type = respons
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|nilai| nilai.to_str().ok());
+    if content_type.is_some_and(|ct| ct.starts_with("text/html")) {
+        return None;
+    }
+    match respons.status() {
+        StatusCode::BAD_REQUEST
+        | StatusCode::UNPROCESSABLE_ENTITY
+        | StatusCode::UNSUPPORTED_MEDIA_TYPE => Some("Data yang dikirim tidak valid."),
+        StatusCode::NOT_FOUND => Some("Halaman atau data yang dicari tidak ditemukan."),
+        StatusCode::METHOD_NOT_ALLOWED => Some("Alamat ini tidak menerima permintaan seperti itu."),
+        StatusCode::PAYLOAD_TOO_LARGE => Some("Data yang dikirim terlalu besar."),
+        // Respons timeout tidak punya body maupun Content-Type. `/health` yang
+        // membalas 503 membawa teks, jadi tidak ikut diubah.
+        STATUS_TIMEOUT if content_type.is_none() => {
+            Some("Permintaan terlalu lama diproses. Silakan coba lagi.")
+        }
+        _ => None,
+    }
+}
+
+fn respons_penolakan(status: StatusCode, pesan: &str, htmx: bool) -> Response {
+    if htmx {
+        return teks_untuk_htmx(status, pesan.to_string());
+    }
+    let judul = match status {
+        StatusCode::NOT_FOUND => "Tidak ditemukan",
+        STATUS_TIMEOUT => "Terjadi kesalahan",
+        _ => "Permintaan tidak bisa diproses",
+    };
+    halaman_error(status, judul, pesan.to_string())
+}
+
+/// Respons teks polos untuk request htmx yang gagal; `app.js` menampilkannya
+/// sebagai notifikasi lewat event `htmx:responseError`.
+fn teks_untuk_htmx(status: StatusCode, pesan: String) -> Response {
+    let mut respons = (status, pesan).into_response();
+    respons.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/plain; charset=utf-8"),
+    );
+    respons
+}
+
+/// Halaman error ramah berbasis `base.html`.
+fn halaman_error(status: StatusCode, judul: &str, pesan: String) -> Response {
+    let halaman = HalamanError {
+        layout: Layout::tamu(judul),
+        kode: status.as_u16(),
+        pesan,
+    };
+    match halaman.render() {
+        Ok(html) => (status, Html(html)).into_response(),
+        Err(_) => (status, halaman.pesan).into_response(),
     }
 }
 
@@ -163,32 +238,15 @@ fn respons_error(error: ErrorTertunda, htmx: bool) -> Response {
             headers.insert("HX-Reswap", HeaderValue::from_static("innerHTML"));
             respons
         }
-        (jenis, true) => {
-            // Teks biasa; app.js menampilkannya sebagai notifikasi.
-            let mut respons = (status_untuk(jenis), error.pesan).into_response();
-            respons.headers_mut().insert(
-                header::CONTENT_TYPE,
-                HeaderValue::from_static("text/plain; charset=utf-8"),
-            );
-            respons
-        }
+        (jenis, true) => teks_untuk_htmx(status_untuk(jenis), error.pesan),
         (jenis, false) => {
-            let status = status_untuk(jenis);
             let judul = match jenis {
                 JenisError::Terlarang => "Akses ditolak",
                 JenisError::TidakDitemukan => "Tidak ditemukan",
                 JenisError::Validasi => "Permintaan tidak bisa diproses",
                 _ => "Terjadi kesalahan",
             };
-            let halaman = HalamanError {
-                layout: Layout::tamu(judul),
-                kode: status.as_u16(),
-                pesan: error.pesan.clone(),
-            };
-            match halaman.render() {
-                Ok(html) => (status, Html(html)).into_response(),
-                Err(_) => (status, error.pesan).into_response(),
-            }
+            halaman_error(status_untuk(jenis), judul, error.pesan)
         }
     }
 }
