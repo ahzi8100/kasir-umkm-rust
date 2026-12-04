@@ -354,3 +354,73 @@ yang sama dengan yang ditangani `app.js`.
 - Batas panjang pengaturan: nama toko 100, alamat 200, telepon 30, catatan 200 karakter.
 - Di template, nilai `Option<i64>` hasil `if let` ditulis `(*k)|rupiah`, karena
   filter menerima `Borrow<i64>` dan `if let` mengikat referensi.
+
+## Tahap 6 — Riwayat, pembatalan, dan laporan
+
+**Status:** selesai · tag `tahap-6`
+
+**Yang dibangun**
+
+- `src/models/laporan.rs`: `Periode` (validasi maks. 366 hari, `batas_utc`,
+  `semua_tanggal`), `RingkasanPenjualan`, `PenjualanHarian`, `ProdukTerlaris`,
+  `PenjualanKategori`, `RincianKategori`, `PenjualanMetode`.
+- `src/services/laporan.rs`: `hitung_ringkasan` dan `laba_kotor` (fungsi murni),
+  `ringkasan`, `per_hari` (SQL `AT TIME ZONE` + `BTreeMap` untuk mengisi hari
+  kosong), `produk_terlaris`, `per_kategori` (dengan baris diskon), `per_metode`,
+  `csv_penjualan`.
+- `services::transaksi::daftar` (filter tanggal, kasir, status; kasir dipaksa
+  melihat miliknya sendiri) dan `batalkan` (bagian 8.4).
+- Rute `/transaksi`, `/transaksi/{id}`, `/transaksi/{id}/batal`, `/dasbor` (lengkap),
+  `/laporan/penjualan`, `/laporan/penjualan.csv`.
+- Template `transaksi/daftar.html`, `transaksi/detail.html`, `dasbor/index.html`,
+  `laporan/penjualan.html`; menu **Transaksi** (semua) dan **Laporan** (pemilik).
+- Dependency `csv` ditambahkan (tercantum di bagian 4, ditunda sampai dipakai).
+
+**Cara mencoba**
+
+1. Buat beberapa transaksi di layar kasir.
+2. **Dasbor**: empat kartu angka hari ini, batang omzet 7 hari, produk terlaris,
+   dan stok menipis.
+3. **Transaksi**: saring per tanggal, kasir, dan status; buka detailnya. Pemilik
+   melihat laba kotor dan form **Batalkan transaksi** (isi alasan, konfirmasi).
+   Setelah batal, detail dan struk menampilkan DIBATALKAN dan stok kembali.
+4. **Laporan**: bawaan bulan berjalan; ubah rentang lalu **Ekspor CSV**.
+5. Login sebagai kasir: riwayat hanya berisi transaksinya sendiri, dan membuka
+   `/transaksi/<id milik kasir lain>` menghasilkan 404.
+
+**Tes:** `tests/laporan.rs` dengan data terkendali (4 transaksi di 2 hari, satu
+pukul 00.30 WIB, satu dibatalkan): omzet 49.000, 3 transaksi, rata-rata 16.333,
+laba kotor 9.000, pengelompokan per hari WIB, produk terlaris, per kategori
+(Σ − diskon = omzet), per metode, laporan kosong, halaman laporan, CSV (BOM, `;`,
+nama file, baris 00.30), dasbor, akses. `tests/riwayat.rs`: pembatalan
+mengembalikan stok dan tidak bisa diulang, dua pembatalan bersamaan, aturan
+pembatalan (kasir, alasan kosong, tidak ada), batal lewat htmx dan form biasa,
+kasir hanya melihat transaksinya sendiri, filter riwayat. Unit test `Periode`,
+`hitung_ringkasan`, `laba_kotor`, `buat_batang`, `baca_periode`.
+
+**Verifikasi manual:** dasbor, laporan, detail transaksi, dan CSV dicek di Chrome
+dan dengan `curl` atas data dari uji Tahap 5; angkanya cocok dengan hitungan
+manual (omzet Rp11.000, laba kotor 11.000 − (2 × 2.900 + 2.800) = Rp2.400).
+Tombol **Batalkan** tidak diklik di browser karena dialog `hx-confirm` memblokir
+otomasi; alurnya dicakup tes HTTP. **Belum diverifikasi:** membuka file CSV di
+Microsoft Excel berbahasa Indonesia (formatnya sudah sesuai: BOM UTF-8, pemisah
+`;`, angka tanpa pemisah ribuan, tanggal `dd/mm/yyyy HH:MM`).
+
+**Keputusan di luar dokumen**
+
+- CSV hanya berisi transaksi `selesai`, sesuai aturan "semua angka penjualan hanya
+  menghitung transaksi selesai". Tanggal di CSV memakai format tampilan aplikasi.
+- Produk terlaris dikelompokkan per `produk_id` dengan nama produk saat ini.
+- Rincian kategori dikelompokkan per `kategori.id`; produk tanpa kategori tampil
+  sebagai "Tanpa kategori".
+- Rentang laporan yang tidak sah menampilkan pesan dan kembali ke bulan berjalan
+  (halaman), atau 422 (CSV).
+- `batalkan` juga memeriksa peran di service (`Terlarang` untuk kasir), selain
+  extractor `Pemilik` di rute. Alasan maks. 200 karakter dan menjadi catatan mutasi
+  `pembatalan`.
+- Laba kotor di detail transaksi hanya tampil untuk pemilik (kasir tidak melihat
+  harga modal, sama seperti Tahap 3).
+- Dasbor menampilkan maksimal 10 produk menipis, dengan tautan ke daftar lengkap.
+- Label hari di grafik memakai nama hari Indonesia singkat (Sen, Sel, ...).
+- Lebar batang dikirim lewat atribut `style`, sesuai dokumen; CSP Tahap 7 sudah
+  mengizinkan `style-src 'unsafe-inline'`.

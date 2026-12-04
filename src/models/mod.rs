@@ -1,6 +1,7 @@
 //! Struct data dan enum yang dipakai lapisan `routes` dan `services`.
 
 pub mod keranjang;
+pub mod laporan;
 pub mod pengaturan;
 pub mod pengguna;
 pub mod produk;

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block konten %}
+<hgroup>
+  <h1>Laporan penjualan</h1>
+  <p>Periode {{ judul_periode }}. Hanya transaksi selesai yang dihitung.</p>
+</hgroup>
+
+<form method="get" action="/laporan/penjualan" class="filter">
+  <div>
+    <label for="dari">Dari tanggal</label>
+    <input type="date" id="dari" name="dari" value="{{ dari }}" required>
+  </div>
+  <div>
+    <label for="sampai">Sampai tanggal</label>
+    <input type="date" id="sampai" name="sampai" value="{{ sampai }}" required>
+  </div>
+  <div><button type="submit" class="secondary">Tampilkan</button></div>
+  <div><a href="{{ url_csv }}" role="button" class="outline">Ekspor CSV</a></div>
+</form>
+
+<section class="kartu-angka" aria-label="Ringkasan periode">
+  <article><small>Omzet</small><div class="nilai">{{ ringkasan.omzet|rupiah }}</div></article>
+  <article><small>Jumlah transaksi</small><div class="nilai">{{ ringkasan.jumlah_transaksi }}</div></article>
+  <article><small>Rata-rata per transaksi</small><div class="nilai">{{ ringkasan.rata_rata|rupiah }}</div></article>
+  <article><small>Laba kotor</small><div class="nilai">{{ ringkasan.laba_kotor|rupiah }}</div></article>
+</section>
+
+<div class="grid">
+  <section>
+    <h2>Per kategori</h2>
+    <table class="rapat">
+      <tbody>
+        {% for k in kategori.baris %}
+        <tr><td>{{ k.nama_kategori }}</td><td class="angka">{{ k.nilai|rupiah }}</td></tr>
+        {% endfor %}
+        <tr><td>Diskon</td><td class="angka">-{{ kategori.diskon|rupiah }}</td></tr>
+      </tbody>
+      <tfoot><tr><th>Total</th><th class="angka">{{ kategori.total|rupiah }}</th></tr></tfoot>
+    </table>
+  </section>
+  <section>
+    <h2>Per metode bayar</h2>
+    {% if metode.is_empty() %}
+    <p>Belum ada penjualan.</p>
+    {% else %}
+    <table class="rapat">
+      <thead><tr><th>Metode</th><th class="angka">Transaksi</th><th class="angka">Nilai</th></tr></thead>
+      <tbody>
+        {% for m in metode %}
+        <tr><td>{{ m.metode_bayar }}</td><td class="angka">{{ m.jumlah_transaksi }}</td><td class="angka">{{ m.nilai|rupiah }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+</div>
+
+<section>
+  <h2>Produk terlaris</h2>
+  {% if terlaris.is_empty() %}
+  <p>Belum ada penjualan.</p>
+  {% else %}
+  <table class="rapat">
+    <thead><tr><th>Produk</th><th class="angka">Terjual</th><th class="angka">Nilai penjualan</th></tr></thead>
+    <tbody>
+      {% for p in terlaris %}
+      <tr><td>{{ p.nama }}</td><td class="angka">{{ p.jumlah }}</td><td class="angka">{{ p.nilai|rupiah }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Per hari</h2>
+  <div class="overflow-auto">
+  <table class="rapat">
+    <thead><tr><th>Tanggal</th><th class="angka">Transaksi</th><th class="angka">Omzet</th><th class="angka">Laba kotor</th></tr></thead>
+    <tbody>
+      {% for h in harian %}
+      <tr>
+        <td>{{ h.tanggal.format("%d/%m/%Y") }}</td>
+        <td class="angka">{{ h.jumlah_transaksi }}</td>
+        <td class="angka">{{ h.omzet|rupiah }}</td>
+        <td class="angka">{{ h.laba_kotor|rupiah }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

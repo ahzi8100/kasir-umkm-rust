@@ -223,3 +223,44 @@ pub fn bayar_tunai(dibayar: i64) -> kasir_umkm::services::transaksi::InputBayar 
 pub async fn hitung_baris(db: &PgPool, sql: &'static str) -> i64 {
     sqlx::query_scalar(sql).fetch_one(db).await.unwrap()
 }
+
+/// Waktu UTC untuk jam dinding WIB (UTC+7) tertentu.
+pub fn wib(
+    tahun: i32,
+    bulan: u32,
+    hari: u32,
+    jam: u32,
+    menit: u32,
+) -> chrono::DateTime<chrono::Utc> {
+    use chrono::TimeZone;
+    chrono_tz::Asia::Jakarta
+        .with_ymd_and_hms(tahun, bulan, hari, jam, menit, 0)
+        .unwrap()
+        .with_timezone(&chrono::Utc)
+}
+
+/// Membuat transaksi lewat keranjang dan `bayar`, pada waktu tertentu.
+pub async fn buat_transaksi(
+    db: &PgPool,
+    kasir_id: i64,
+    item: &[(i64, i32)],
+    input: kasir_umkm::services::transaksi::InputBayar,
+    sekarang: chrono::DateTime<chrono::Utc>,
+) -> i64 {
+    for &(produk_id, jumlah) in item {
+        isi_keranjang(db, kasir_id, produk_id, jumlah).await;
+    }
+    kasir_umkm::services::transaksi::bayar(db, kasir_id, &input, sekarang, chrono_tz::Asia::Jakarta)
+        .await
+        .unwrap()
+}
+
+/// `PenggunaLogin` untuk memanggil service secara langsung di tes.
+pub fn sebagai(id: i64, peran: Peran) -> kasir_umkm::models::pengguna::PenggunaLogin {
+    kasir_umkm::models::pengguna::PenggunaLogin {
+        id,
+        username: format!("pengguna{id}"),
+        nama: format!("Pengguna {id}"),
+        peran,
+    }
+}

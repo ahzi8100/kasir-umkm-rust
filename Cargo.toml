@@ -11,6 +11,7 @@ axum = "0.8.9"
 axum-extra = { version = "0.12.6", features = ["cookie"] }
 chrono = "0.4.45"
 chrono-tz = "0.10.4"
+csv = "1.4.0"
 dotenvy = "0.15.7"
 hex = "0.4.3"
 rand = "0.10.4"

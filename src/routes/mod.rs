@@ -19,6 +19,7 @@ pub mod beranda;
 pub mod dasbor;
 pub mod kasir;
 pub mod kategori;
+pub mod laporan;
 pub mod pengaturan;
 pub mod pengguna;
 pub mod produk;
@@ -103,6 +104,12 @@ pub fn router(state: AppState) -> Router {
             "/pengaturan",
             get(pengaturan::form).post(pengaturan::simpan),
         )
+        // Tahap 6
+        .route("/transaksi", get(transaksi::daftar))
+        .route("/transaksi/{id}", get(transaksi::detail))
+        .route("/transaksi/{id}/batal", post(transaksi::batal))
+        .route("/laporan/penjualan", get(laporan::penjualan))
+        .route("/laporan/penjualan.csv", get(laporan::penjualan_csv))
         .fallback(error::tidak_ditemukan)
         // Layer yang ditambahkan belakangan membungkus layer sebelumnya.
         // Urutan dari dalam ke luar: cek Origin → penampil error → trace.

@@ -9,6 +9,7 @@
       <li><a href="/dasbor" {% if layout.menu == "dasbor" %}aria-current="page"{% endif %}>Dasbor</a></li>
       {% endif %}
       <li><a href="/kasir" {% if layout.menu == "kasir" %}aria-current="page"{% endif %}>Kasir</a></li>
+      <li><a href="/transaksi" {% if layout.menu == "transaksi" %}aria-current="page"{% endif %}>Transaksi</a></li>
       <li><a href="/produk" {% if layout.menu == "produk" %}aria-current="page"{% endif %}>Produk</a></li>
       {% if p.adalah_pemilik() %}
       <li>
@@ -26,6 +27,7 @@
       <li><a href="/stok/masuk" {% if layout.menu == "stok" %}aria-current="page"{% endif %}>Barang Masuk</a></li>
       {% endif %}
       {% if p.adalah_pemilik() %}
+      <li><a href="/laporan/penjualan" {% if layout.menu == "laporan" %}aria-current="page"{% endif %}>Laporan</a></li>
       <li><a href="/pengguna" {% if layout.menu == "pengguna" %}aria-current="page"{% endif %}>Pengguna</a></li>
       <li><a href="/pengaturan" {% if layout.menu == "pengaturan" %}aria-current="page"{% endif %}>Pengaturan</a></li>
       {% endif %}

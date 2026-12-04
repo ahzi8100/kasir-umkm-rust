@@ -2,6 +2,70 @@
 {% block konten %}
 <hgroup>
   <h1>Dasbor</h1>
-  <p>Selamat datang di {{ nama_toko }}. Ringkasan penjualan akan tampil di sini.</p>
+  <p>{{ nama_toko }} · hari ini {{ tanggal }}</p>
 </hgroup>
+
+<section class="kartu-angka" aria-label="Penjualan hari ini">
+  <article><small>Omzet hari ini</small><div class="nilai">{{ hari_ini.omzet|rupiah }}</div></article>
+  <article><small>Jumlah transaksi</small><div class="nilai">{{ hari_ini.jumlah_transaksi }}</div></article>
+  <article><small>Rata-rata per transaksi</small><div class="nilai">{{ hari_ini.rata_rata|rupiah }}</div></article>
+  <article><small>Laba kotor</small><div class="nilai">{{ hari_ini.laba_kotor|rupiah }}</div></article>
+</section>
+
+<div class="grid">
+  <section>
+    <h2>Omzet 7 hari terakhir</h2>
+    <div class="grafik-batang">
+      {% for b in tren %}
+      <div class="batang-baris">
+        <span>{{ b.label }}</span>
+        {#- Lebar batang dihitung di Rust (persen terhadap omzet tertinggi). -#}
+        <div class="batang-wadah"><div class="batang" style="width: {{ b.persen }}%"></div></div>
+        <span class="angka">{{ b.omzet|rupiah }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p><a href="/laporan/penjualan">Lihat laporan lengkap</a></p>
+  </section>
+
+  <section>
+    <h2>Produk terlaris 7 hari</h2>
+    {% if terlaris.is_empty() %}
+    <p>Belum ada penjualan.</p>
+    {% else %}
+    <table class="rapat">
+      <thead><tr><th>Produk</th><th class="angka">Terjual</th><th class="angka">Nilai</th></tr></thead>
+      <tbody>
+        {% for p in terlaris %}
+        <tr><td>{{ p.nama }}</td><td class="angka">{{ p.jumlah }}</td><td class="angka">{{ p.nilai|rupiah }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+</div>
+
+<section>
+  <h2>Stok menipis</h2>
+  {% if menipis.is_empty() %}
+  <p>Semua stok aman.</p>
+  {% else %}
+  <table class="rapat">
+    <thead><tr><th>Produk</th><th class="angka">Stok</th><th class="angka">Minimum</th><th></th></tr></thead>
+    <tbody>
+      {% for p in menipis %}
+      <tr>
+        <td>{{ p.nama }}</td>
+        <td class="angka">{{ p.stok }} {{ p.satuan }}</td>
+        <td class="angka">{{ p.stok_minimum }}</td>
+        <td><a href="/stok/masuk?produk_id={{ p.id }}">Catat barang masuk</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if jumlah_menipis > menipis.len() %}
+  <p><a href="/stok/menipis">Lihat semua ({{ jumlah_menipis }} produk)</a></p>
+  {% endif %}
+  {% endif %}
+</section>
 {% endblock %}

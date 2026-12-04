@@ -7,7 +7,10 @@ use sqlx::PgPool;
 use crate::error::AppError;
 use crate::models::pengguna::PenggunaLogin;
 use crate::models::stok::JenisMutasi;
-use crate::models::transaksi::{MetodeBayar, Transaksi, TransaksiItem, format_nomor};
+use crate::models::transaksi::{
+    MetodeBayar, StatusTransaksi, Transaksi, TransaksiItem, format_nomor,
+};
+use crate::models::{BARIS_PER_HALAMAN, Halaman, offset_halaman};
 use crate::services::stok;
 use crate::util::rupiah::format_rupiah;
 use crate::util::waktu;
@@ -253,6 +256,124 @@ pub async fn item(db: &PgPool, transaksi_id: i64) -> Result<Vec<TransaksiItem>, 
     .fetch_all(db)
     .await?;
     Ok(daftar)
+}
+
+/// Kriteria riwayat transaksi. Batas waktu dalam UTC; `sampai` eksklusif.
+#[derive(Debug, Clone, Default)]
+pub struct FilterTransaksi {
+    pub dari: Option<DateTime<Utc>>,
+    pub sampai: Option<DateTime<Utc>>,
+    pub kasir_id: Option<i64>,
+    pub status: Option<StatusTransaksi>,
+}
+
+/// Riwayat transaksi terbaru lebih dulu, 50 baris per halaman.
+///
+/// Untuk kasir, filter kasir selalu dipaksa menjadi dirinya sendiri, apa pun
+/// isi `filter.kasir_id`. Aturan ini ada di service, bukan hanya di tampilan.
+pub async fn daftar(
+    db: &PgPool,
+    filter: &FilterTransaksi,
+    pelihat: &PenggunaLogin,
+    hal: i64,
+) -> Result<Halaman<Transaksi>, AppError> {
+    let kasir_id = if pelihat.adalah_pemilik() {
+        filter.kasir_id
+    } else {
+        Some(pelihat.id)
+    };
+    let baris = sqlx::query_as::<_, Transaksi>(
+        "SELECT t.*, k.nama AS nama_kasir, b.nama AS nama_pembatal
+         FROM transaksi t
+         JOIN pengguna k ON k.id = t.kasir_id
+         LEFT JOIN pengguna b ON b.id = t.dibatalkan_oleh
+         WHERE ($1::timestamptz IS NULL OR t.dibuat_pada >= $1)
+           AND ($2::timestamptz IS NULL OR t.dibuat_pada < $2)
+           AND ($3::bigint IS NULL OR t.kasir_id = $3)
+           AND ($4::text IS NULL OR t.status = $4)
+         ORDER BY t.dibuat_pada DESC, t.id DESC
+         LIMIT $5 OFFSET $6",
+    )
+    .bind(filter.dari)
+    .bind(filter.sampai)
+    .bind(kasir_id)
+    .bind(filter.status.map(|s| s.as_str()))
+    .bind(BARIS_PER_HALAMAN + 1)
+    .bind(offset_halaman(hal))
+    .fetch_all(db)
+    .await?;
+    Ok(Halaman::dari_baris(baris, hal))
+}
+
+/// Membatalkan transaksi dan mengembalikan stok barangnya (bagian 8.4).
+///
+/// Hanya pemilik yang boleh membatalkan. Baris transaksi dikunci dengan
+/// `FOR UPDATE`, sehingga dua pembatalan bersamaan tidak bisa sama-sama lolos
+/// pemeriksaan status; yang kedua mendapat `Konflik` dan stok tidak bertambah lagi.
+pub async fn batalkan(
+    db: &PgPool,
+    id: i64,
+    alasan: &str,
+    pelaku: &PenggunaLogin,
+    sekarang: DateTime<Utc>,
+) -> Result<(), AppError> {
+    if !pelaku.adalah_pemilik() {
+        return Err(AppError::Terlarang);
+    }
+    let alasan = alasan.trim();
+    if alasan.is_empty() {
+        return Err(AppError::Validasi(
+            "Alasan pembatalan wajib diisi".to_string(),
+        ));
+    }
+
+    let mut tx = db.begin().await?;
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM transaksi WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or(AppError::TidakDitemukan)?;
+    if status != StatusTransaksi::Selesai.as_str() {
+        return Err(AppError::Konflik(
+            "Transaksi ini sudah dibatalkan".to_string(),
+        ));
+    }
+
+    sqlx::query(
+        "UPDATE transaksi
+         SET status = 'batal', alasan_batal = $2, dibatalkan_oleh = $3, dibatalkan_pada = $4
+         WHERE id = $1",
+    )
+    .bind(id)
+    .bind(alasan)
+    .bind(pelaku.id)
+    .bind(sekarang)
+    .execute(&mut *tx)
+    .await?;
+
+    // Urut menurut produk_id, sama seperti `bayar`, agar tidak deadlock.
+    let item: Vec<(i64, i32)> = sqlx::query_as(
+        "SELECT produk_id, jumlah FROM transaksi_item WHERE transaksi_id = $1 ORDER BY produk_id, id",
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+    for (produk_id, jumlah) in item {
+        stok::ubah_stok(
+            &mut tx,
+            produk_id,
+            jumlah,
+            JenisMutasi::Pembatalan,
+            Some(id),
+            pelaku.id,
+            alasan,
+        )
+        .await?;
+    }
+
+    tx.commit().await?;
+    Ok(())
 }
 
 #[cfg(test)]

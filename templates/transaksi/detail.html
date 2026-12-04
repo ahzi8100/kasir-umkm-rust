@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block konten %}
+<hgroup>
+  <h1>{{ t.nomor }}
+    {% if t.batal() %}<span class="badge badge-batal">DIBATALKAN</span>{% else %}<span class="badge badge-selesai">Selesai</span>{% endif %}
+  </h1>
+  <p>{{ waktu|tanggal }} · Kasir: {{ t.nama_kasir }} · {{ t.metode_bayar }}</p>
+</hgroup>
+
+<div class="aksi-baris">
+  <a href="/transaksi/{{ t.id }}/struk" role="button" class="outline">Lihat struk</a>
+  <a href="/transaksi" role="button" class="secondary outline">Kembali ke riwayat</a>
+</div>
+
+{% if t.batal() %}
+<article class="pesan pesan-gagal">
+  <strong>Transaksi ini DIBATALKAN</strong> dan stoknya sudah dikembalikan.<br>
+  Alasan: {% if let Some(alasan) = t.alasan_batal %}{{ alasan }}{% endif %}<br>
+  Oleh: {% if let Some(nama) = t.nama_pembatal %}{{ nama }}{% endif %}
+  {% if let Some(w) = waktu_batal %} · {{ (*w)|tanggal }}{% endif %}
+</article>
+{% endif %}
+
+<div class="overflow-auto">
+<table class="rapat">
+  <thead>
+    <tr><th>Produk</th><th class="angka">Jumlah</th><th class="angka">Harga</th><th class="angka">Subtotal</th></tr>
+  </thead>
+  <tbody>
+    {% for i in item %}
+    <tr>
+      <td>{{ i.nama_produk }}</td>
+      <td class="angka">{{ i.jumlah }}</td>
+      <td class="angka">{{ i.harga_satuan|rupiah }}</td>
+      <td class="angka">{{ i.subtotal|rupiah }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><td colspan="3">Subtotal</td><td class="angka">{{ t.subtotal|rupiah }}</td></tr>
+    {% if t.diskon > 0 %}<tr><td colspan="3">Diskon</td><td class="angka">-{{ t.diskon|rupiah }}</td></tr>{% endif %}
+    <tr><th colspan="3">Total</th><th class="angka">{{ t.total|rupiah }}</th></tr>
+    <tr><td colspan="3">Dibayar ({{ t.metode_bayar }})</td><td class="angka">{{ t.dibayar|rupiah }}</td></tr>
+    {% if t.tunai() %}<tr><td colspan="3">Kembalian</td><td class="angka">{{ t.kembalian|rupiah }}</td></tr>{% endif %}
+    {% if let Some(laba) = laba_kotor %}<tr><td colspan="3">Laba kotor</td><td class="angka">{{ (*laba)|rupiah }}</td></tr>{% endif %}
+  </tfoot>
+</table>
+</div>
+
+{% if adalah_pemilik && !t.batal() %}
+<article class="form-sedang">
+  <header><strong>Batalkan transaksi</strong></header>
+  <p><small>Stok semua barang di transaksi ini akan dikembalikan. Pembatalan tidak bisa diurungkan.</small></p>
+  <form method="post" action="/transaksi/{{ t.id }}/batal"
+        hx-post="/transaksi/{{ t.id }}/batal"
+        hx-confirm="Batalkan transaksi {{ t.nomor }}? Stok barangnya akan dikembalikan.">
+    <label for="alasan">Alasan pembatalan</label>
+    <input type="text" id="alasan" name="alasan" maxlength="200" required placeholder="Misalnya salah input jumlah">
+    <button type="submit" class="secondary">Batalkan transaksi</button>
+  </form>
+</article>
+{% endif %}
+{% endblock %}

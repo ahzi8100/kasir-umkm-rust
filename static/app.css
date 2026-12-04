@@ -38,6 +38,7 @@ td button, td [role="button"] { margin: 0; padding: 0.2rem 0.6rem; font-size: 0.
 
 /* Filter di atas daftar: field berjajar. */
 .filter { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); align-items: end; }
+.filter [role="button"] { display: block; margin-bottom: var(--pico-spacing); }
 
 /* Layar kasir: dua kolom di layar lebar, bertumpuk di layar kecil. */
 .layar-kasir { display: grid; gap: 1.5rem; }

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block konten %}
+<hgroup>
+  <h1>Riwayat transaksi</h1>
+  <p>{% if adalah_pemilik %}Semua transaksi, terbaru lebih dulu.{% else %}Transaksi yang Anda layani, terbaru lebih dulu.{% endif %}</p>
+</hgroup>
+<form method="get" action="/transaksi" class="filter">
+  <div>
+    <label for="dari">Dari tanggal</label>
+    <input type="date" id="dari" name="dari" value="{{ dari }}">
+  </div>
+  <div>
+    <label for="sampai">Sampai tanggal</label>
+    <input type="date" id="sampai" name="sampai" value="{{ sampai }}">
+  </div>
+  {% if adalah_pemilik %}
+  <div>
+    <label for="kasir">Kasir</label>
+    <select id="kasir" name="kasir">
+      <option value="">Semua kasir</option>
+      {% for k in pilihan_kasir %}
+      <option value="{{ k.id }}" {% if kasir == k.id.to_string() %}selected{% endif %}>{{ k.nama }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  <div>
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">Semua status</option>
+      {% for s in pilihan_status %}
+      <option value="{{ s.as_str() }}" {% if status == s.as_str() %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div><button type="submit" class="secondary">Terapkan</button></div>
+</form>
+{% if transaksi.is_empty() %}
+<p>Belum ada transaksi yang cocok.</p>
+{% else %}
+<div class="overflow-auto">
+<table class="rapat">
+  <thead>
+    <tr>
+      <th>Waktu</th><th>Nomor</th>{% if adalah_pemilik %}<th>Kasir</th>{% endif %}
+      <th>Metode</th><th class="angka">Total</th><th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for baris in transaksi %}
+    <tr>
+      <td>{{ baris.waktu|tanggal }}</td>
+      <td><a href="/transaksi/{{ baris.t.id }}">{{ baris.t.nomor }}</a></td>
+      {% if adalah_pemilik %}<td>{{ baris.t.nama_kasir }}</td>{% endif %}
+      <td>{{ baris.t.metode_bayar }}</td>
+      <td class="angka">{{ baris.t.total|rupiah }}</td>
+      <td><span class="badge badge-{{ baris.t.status.as_str() }}">{{ baris.t.status }}</span></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% include "komponen/paginasi.html" %}
+{% endblock %}
