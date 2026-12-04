@@ -46,8 +46,13 @@ td button, td [role="button"] { margin: 0; padding: 0.2rem 0.6rem; font-size: 0.
 }
 .panel-kasir { margin: 0; }
 #hasil-cari table { margin-bottom: 0; }
-.keranjang-item { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--pico-muted-border-color); }
+.keranjang-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.25rem 0.75rem; padding: 0.5rem 0; margin: 0; border-bottom: 1px solid var(--pico-muted-border-color); }
 .keranjang-item .nama { grid-column: 1 / -1; }
+#keranjang h2 { margin: 0; font-size: 1.25rem; }
+#keranjang .aksi-baris { justify-content: space-between; }
+.metode-bayar { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.metode-bayar legend { width: 100%; }
+.catatan-ringkasan { color: var(--pico-muted-color); margin-bottom: 0.75rem; }
 .keranjang-item fieldset[role="group"] { margin: 0; width: auto; }
 .keranjang-item button { padding: 0.2rem 0.7rem; margin: 0; }
 .keranjang-item output { padding: 0.2rem 0.8rem; min-width: 3rem; text-align: center; }

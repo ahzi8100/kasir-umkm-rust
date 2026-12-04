@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "komponen/macros.html" as m %}
+{% block konten %}
+<hgroup>
+  <h1>Pengaturan toko</h1>
+  <p>Identitas toko ini tampil di bagian atas struk.</p>
+</hgroup>
+<form method="post" action="/pengaturan" class="form-sedang">
+  {% call m::field("Nama toko", "nama_toko", form.nama_toko, error.untuk("nama_toko")) %}{% endcall %}
+  {% call m::field("Alamat (opsional)", "alamat", form.alamat, error.untuk("alamat")) %}{% endcall %}
+  {% call m::field("Telepon (opsional)", "telepon", form.telepon, error.untuk("telepon")) %}{% endcall %}
+  {% call m::field("Catatan kaki struk (opsional)", "catatan_struk", form.catatan_struk, error.untuk("catatan_struk")) %}{% endcall %}
+  <fieldset>
+    <legend>Lebar kertas struk</legend>
+    <label><input type="radio" name="lebar_struk_mm" value="58" {% if form.lebar_struk_mm == "58" %}checked{% endif %}> 58 mm</label>
+    <label><input type="radio" name="lebar_struk_mm" value="80" {% if form.lebar_struk_mm == "80" %}checked{% endif %}> 80 mm</label>
+    {% if let Some(pesan) = error.untuk("lebar_struk_mm") %}<small class="error-field">{{ pesan }}</small>{% endif %}
+  </fieldset>
+  <button type="submit">Simpan pengaturan</button>
+</form>
+{% endblock %}

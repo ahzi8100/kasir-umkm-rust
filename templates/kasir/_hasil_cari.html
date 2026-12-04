@@ -1,0 +1,27 @@
+{% if q.trim().is_empty() %}
+<p><small>Ketik nama produk, atau scan barcode lalu tekan Enter.</small></p>
+{% else if produk.is_empty() %}
+<p>Tidak ada produk aktif yang cocok dengan "{{ q }}".</p>
+{% else %}
+<table class="rapat">
+  <thead><tr><th>Produk</th><th class="angka">Harga</th><th class="angka">Stok</th><th></th></tr></thead>
+  <tbody>
+    {% for p in produk %}
+    <tr>
+      <td>
+        {{ p.nama }}
+        {% if let Some(barcode) = p.barcode %}<br><small>{{ barcode }}</small>{% endif %}
+      </td>
+      <td class="angka">{{ p.harga_jual|rupiah }}</td>
+      <td class="angka">{{ p.stok }} {{ p.satuan }}</td>
+      <td>
+        <form hx-post="/kasir/keranjang" hx-target="#keranjang" hx-swap="outerHTML">
+          <input type="hidden" name="produk_id" value="{{ p.id }}">
+          <button type="submit" aria-label="Tambah {{ p.nama }} ke keranjang" {% if p.stok <= 0 %}disabled title="Stok habis"{% endif %}>+</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}

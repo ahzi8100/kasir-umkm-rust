@@ -19,9 +19,11 @@ pub mod beranda;
 pub mod dasbor;
 pub mod kasir;
 pub mod kategori;
+pub mod pengaturan;
 pub mod pengguna;
 pub mod produk;
 pub mod stok;
+pub mod transaksi;
 
 /// Isian form tombol aktif/nonaktif yang dipakai beberapa halaman.
 #[derive(serde::Deserialize)]
@@ -88,6 +90,19 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/stok/mutasi", get(stok::riwayat))
         .route("/stok/menipis", get(stok::menipis))
+        // Tahap 5
+        .route("/kasir/cari", get(kasir::cari))
+        .route("/kasir/scan", post(kasir::scan))
+        .route("/kasir/keranjang", post(kasir::tambah))
+        .route("/kasir/keranjang/{produk_id}", post(kasir::ubah_jumlah))
+        .route("/kasir/kosongkan", post(kasir::kosongkan))
+        .route("/kasir/ringkasan", post(kasir::ringkasan))
+        .route("/kasir/bayar", post(kasir::bayar))
+        .route("/transaksi/{id}/struk", get(transaksi::struk))
+        .route(
+            "/pengaturan",
+            get(pengaturan::form).post(pengaturan::simpan),
+        )
         .fallback(error::tidak_ditemukan)
         // Layer yang ditambahkan belakangan membungkus layer sebelumnya.
         // Urutan dari dalam ke luar: cek Origin → penampil error → trace.

@@ -276,3 +276,81 @@ aktif, hak akses semua halaman stok) dan unit test `util::waktu`.
 - Filter tanggal riwayat memakai input `type="date"`; tanggal yang tidak valid
   diabaikan (bukan error), sama seperti filter lain.
 - Harga beli baru di barang masuk opsional: kosong berarti harga lama tetap.
+
+## Tahap 5 — Layar kasir dan transaksi
+
+**Status:** selesai · tag `tahap-5`
+
+**Yang dibangun**
+
+- Migrasi `0004_transaksi.sql` (disalin dari bagian 7).
+- Model `MetodeBayar`, `StatusTransaksi`, `Transaksi`, `TransaksiItem`, dan
+  `format_nomor` (`src/models/transaksi.rs`); `ItemKeranjang`, `BarisKeranjang`,
+  `Keranjang` (`src/models/keranjang.rs`); konstanta `MAKS_NOMINAL`.
+- `src/services/keranjang.rs`: `isi` (subtotal dengan `checked_*`), `tambah`
+  (`INSERT ... ON CONFLICT DO UPDATE`), `ubah_jumlah` (0 menghapus), `kosongkan`.
+- `src/services/transaksi.rs`: `hitung_pembayaran` (fungsi murni), `bayar`
+  (8 langkah bagian 8.3 dalam satu transaksi database), `ambil` (kasir hanya
+  transaksinya sendiri, selain itu 404), `item`.
+- `services::produk::cari_untuk_kasir` (aktif, maks. 20) dan `cari_barcode_aktif`;
+  `services::pengaturan::simpan`.
+- Rute `/kasir`, `/kasir/cari`, `/kasir/scan`, `/kasir/keranjang`,
+  `/kasir/keranjang/{produk_id}`, `/kasir/kosongkan`, `/kasir/ringkasan`,
+  `/kasir/bayar`, `/transaksi/{id}/struk`, `/pengaturan`.
+- Template `kasir/layar.html`, `_hasil_cari.html`, `_keranjang.html`,
+  `_ringkasan.html`, `_pesan.html`, `transaksi/struk.html`, `pengaturan/form.html`;
+  `static/struk.css`; menu **Pengaturan** untuk pemilik.
+
+**Cara mencoba**
+
+1. Buka **Kasir**. Ketik "air": hasil muncul tanpa menekan Enter. Klik **+**.
+2. Ketik `8990000000011` lalu Enter (seperti scanner): mi instan langsung masuk
+   keranjang dan kotak cari kosong lagi.
+3. Tekan **+** di keranjang, klik **Uang pas** atau **20.000**: ringkasan dan
+   kembalian dihitung ulang. Pilih QRIS: field uang dibayar tersembunyi.
+4. Tekan **F9**: halaman pindah ke struk `TRX-YYYYMMDD-NNNNNN`. **Cetak** membuka
+   dialog cetak; **Transaksi baru** kembali ke layar kasir dengan keranjang kosong.
+5. **Pengaturan**: ubah nama toko dan lebar struk 80 mm, lalu buka struk lagi.
+
+**Tes:** `tests/transaksi.rs` (keranjang menjumlahkan, stok melebihi ditolak,
+jumlah 0 menghapus, mengurangi selalu boleh, produk nonaktif, keranjang per kasir,
+harga terkini; checkout berhasil dengan stok, mutasi, keranjang, nomor WIB, dan
+salinan harga; harga dikunci; stok kurang membuat rollback penuh; diskon melebihi
+subtotal; tunai kurang; non-tunai kembalian 0; produk nonaktif; keranjang kosong;
+dua kasir berebut stok terakhir; klik ganda Bayar), `tests/kasir.rs` (layar,
+pencarian aktif maks. 20 dan tombol nonaktif untuk stok 0, scan cocok dan tidak
+cocok, pesan kasir status 200 dengan `HX-Retarget`, ringkasan, bayar → `HX-Redirect`,
+struk kasir lain 404 dan tanda DIBATALKAN, pengaturan), serta unit test
+`hitung_pembayaran`, `format_nomor`, dan enum.
+
+**Verifikasi manual:** alur lengkap dicoba di Chrome (cari, tambah, scan dengan
+Enter, ubah jumlah, uang pas, QRIS, nominal 20.000, F9, struk, bayar dengan keranjang
+kosong) tanpa error di konsol. Tombol **Cetak** tidak diklik saat verifikasi otomatis
+karena dialog cetak browser memblokir otomasi; tombolnya memakai `data-aksi="cetak"`
+yang sama dengan yang ditangani `app.js`.
+
+**Keputusan di luar dokumen**
+
+- `bayar` mengunci baris keranjang **dan** produk (`FOR UPDATE` tanpa `OF`). Jika
+  hanya produk yang dikunci, request Bayar kedua dari klik ganda masih membaca
+  keranjang lama dan bisa membuat transaksi kedua. Dengan baris keranjang ikut
+  dikunci, request kedua menunggu lalu mendapati keranjang kosong.
+- Mengurangi jumlah di keranjang selalu boleh walaupun stok sudah turun di bawah
+  jumlah keranjang; hanya menambah yang diperiksa terhadap stok dan status aktif.
+- Pesan stok di keranjang: "Stok tersisa N (nama produk)".
+- Mutasi `penjualan` diberi catatan berisi nomor transaksi.
+- Urutan panel kanan: keranjang → `#form-bayar` (diskon, metode, dibayar, nominal)
+  → `#ringkasan` → tombol Bayar. Ringkasan hanya berisi angka dan catatan singkat,
+  jadi `#form-bayar` tidak pernah ditukar.
+- Panel ringkasan tidak pernah error: isian yang belum lengkap atau salah tampil
+  sebagai catatan kecil (misalnya "Uang dibayar kurang Rp5.500").
+- Kotak cari kasir memakai `hx-sync="closest form:drop"`, agar pencarian tertunda
+  (delay 300 ms) tidak menimpa hasil scan barcode.
+- `app.js` mencegah `#form-bayar` terkirim sebagai form biasa saat Enter ditekan.
+- Diskon dan uang dibayar dibatasi `MAKS_NOMINAL` (Rp1 triliun).
+- Struk menampilkan baris metode dan jumlah dibayar; baris kembalian hanya untuk tunai.
+- Jumlah di keranjang diubah dengan tombol −, +, dan × sesuai dokumen (belum bisa
+  diketik langsung; dijadikan latihan di B5).
+- Batas panjang pengaturan: nama toko 100, alamat 200, telepon 30, catatan 200 karakter.
+- Di template, nilai `Option<i64>` hasil `if let` ditulis `(*k)|rupiah`, karena
+  filter menerima `Borrow<i64>` dan `if let` mengikat referensi.

@@ -89,6 +89,14 @@
     }
   });
 
+  // #form-bayar tidak pernah dikirim sebagai form biasa; isinya dibawa oleh
+  // htmx lewat hx-include. Cegah Enter di field diskon/dibayar memuat ulang halaman.
+  document.addEventListener("submit", function (event) {
+    if (event.target.id === "form-bayar") {
+      event.preventDefault();
+    }
+  });
+
   document.addEventListener("DOMContentLoaded", function () {
     aturTampilanTunai();
     var cari = kotakCari();

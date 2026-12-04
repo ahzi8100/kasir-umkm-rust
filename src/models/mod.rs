@@ -1,9 +1,11 @@
 //! Struct data dan enum yang dipakai lapisan `routes` dan `services`.
 
+pub mod keranjang;
 pub mod pengaturan;
 pub mod pengguna;
 pub mod produk;
 pub mod stok;
+pub mod transaksi;
 
 /// Jumlah baris per halaman untuk daftar panjang.
 pub const BARIS_PER_HALAMAN: i64 = 50;
@@ -14,6 +16,9 @@ pub const MAKS_HARGA: i64 = 1_000_000_000;
 
 /// Batas atas stok dan jumlah item dalam satu kali input.
 pub const MAKS_STOK: i32 = 1_000_000;
+
+/// Batas atas nominal diskon dan uang dibayar (Rp1 triliun).
+pub const MAKS_NOMINAL: i64 = 1_000_000_000_000;
 
 /// Error saat teks dari database atau form tidak cocok dengan varian enum mana pun.
 #[derive(Debug, thiserror::Error)]

@@ -1,7 +1,56 @@
 {% extends "base.html" %}
 {% block konten %}
-<hgroup>
-  <h1>Kasir</h1>
-  <p>Layar kasir sedang disiapkan.</p>
-</hgroup>
+<div class="layar-kasir">
+  <section class="panel-kasir" aria-label="Cari produk">
+    {#- Mengetik memicu pencarian langsung (GET). Enter mengirim form ke
+        /kasir/scan (POST), karena scanner barcode mengetik kode lalu Enter. -#}
+    <form id="form-scan" hx-post="/kasir/scan" hx-target="#hasil-cari" hx-swap="innerHTML" role="search">
+      <input type="search" id="kotak-cari" name="q" value="{{ q }}"
+             placeholder="Cari nama atau scan barcode (F2)" aria-label="Cari nama atau scan barcode"
+             autocomplete="off" autofocus
+             hx-get="/kasir/cari" hx-trigger="input changed delay:300ms"
+             hx-target="#hasil-cari" hx-swap="innerHTML" hx-sync="closest form:drop"
+             hx-indicator="#muat-cari">
+    </form>
+    <p id="muat-cari" class="htmx-indicator"><span aria-busy="true">Mencari…</span></p>
+    <div id="hasil-cari">{% include "kasir/_hasil_cari.html" %}</div>
+  </section>
+
+  <section class="panel-kasir" aria-label="Keranjang dan pembayaran">
+    {% include "kasir/_keranjang.html" %}
+
+    {#- Form ini tidak pernah ditukar htmx, agar kursor tidak hilang saat kasir
+        mengetik. Isinya dikirim lewat hx-include oleh ringkasan dan tombol Bayar. -#}
+    <form id="form-bayar" autocomplete="off">
+      <label for="input-diskon">Diskon (Rp)</label>
+      <input type="text" id="input-diskon" name="diskon" inputmode="numeric" placeholder="0">
+
+      <fieldset class="metode-bayar">
+        <legend>Metode bayar</legend>
+        {% for m in pilihan_metode %}
+        <label><input type="radio" name="metode_bayar" value="{{ m.as_str() }}" {% if loop.first %}checked{% endif %}> {{ m }}</label>
+        {% endfor %}
+      </fieldset>
+
+      <div class="khusus-tunai">
+        <label for="input-dibayar">Uang dibayar (Rp)</label>
+        <input type="text" id="input-dibayar" name="dibayar" inputmode="numeric" placeholder="0">
+        <div class="nominal-cepat">
+          <button type="button" class="secondary outline" data-nominal="pas">Uang pas</button>
+          <button type="button" class="secondary outline" data-nominal="20000">20.000</button>
+          <button type="button" class="secondary outline" data-nominal="50000">50.000</button>
+          <button type="button" class="secondary outline" data-nominal="100000">100.000</button>
+        </div>
+      </div>
+    </form>
+
+    <div id="ringkasan" aria-live="polite"
+         hx-post="/kasir/ringkasan" hx-include="#form-bayar" hx-swap="innerHTML"
+         hx-trigger="load, keranjang-berubah from:body, input delay:300ms from:#form-bayar"></div>
+
+    <button type="button" id="tombol-bayar"
+            hx-post="/kasir/bayar" hx-include="#form-bayar" hx-disabled-elt="this"
+            hx-target="#pesan-kasir" hx-swap="innerHTML">BAYAR (F9)</button>
+  </section>
+</div>
 {% endblock %}

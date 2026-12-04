@@ -1,0 +1,35 @@
+<div id="keranjang">
+  {#- Pesan penolakan ditaruh di dalam #keranjang, jadi otomatis hilang saat
+      keranjang berubah lagi. -#}
+  <div id="pesan-kasir" aria-live="assertive"></div>
+  <div class="aksi-baris">
+    <h2>Keranjang</h2>
+    {% if !keranjang.kosong() %}
+    <button type="button" class="secondary outline"
+            hx-post="/kasir/kosongkan" hx-target="#keranjang" hx-swap="outerHTML"
+            hx-confirm="Kosongkan seluruh keranjang?">Kosongkan</button>
+    {% endif %}
+  </div>
+  {% if keranjang.kosong() %}
+  <p><small>Keranjang masih kosong.</small></p>
+  {% else %}
+  {% for b in keranjang.baris %}
+  {#- Satu form per item. Tombol −, +, dan × mengirim nilai `jumlah` masing-masing. -#}
+  <form class="keranjang-item" hx-post="/kasir/keranjang/{{ b.item.produk_id }}" hx-target="#keranjang" hx-swap="outerHTML">
+    <span class="nama">
+      {{ b.item.nama }} <small>@ {{ b.item.harga_jual|rupiah }}</small>
+      {% if !b.item.aktif %}<span class="badge badge-nonaktif">nonaktif</span>{% endif %}
+      {% if b.item.jumlah > b.item.stok %}<span class="badge badge-menipis">stok tersisa {{ b.item.stok }}</span>{% endif %}
+    </span>
+    <fieldset role="group">
+      <button type="submit" class="secondary" name="jumlah" value="{{ b.item.jumlah - 1 }}" aria-label="Kurangi {{ b.item.nama }}">−</button>
+      <output>{{ b.item.jumlah }}</output>
+      <button type="submit" class="secondary" name="jumlah" value="{{ b.item.jumlah + 1 }}" aria-label="Tambah {{ b.item.nama }}">+</button>
+    </fieldset>
+    <span class="angka">{{ b.subtotal|rupiah }}</span>
+    <button type="submit" class="secondary outline" name="jumlah" value="0" aria-label="Hapus {{ b.item.nama }}">×</button>
+  </form>
+  {% endfor %}
+  <p class="angka"><small>{{ keranjang.jumlah_barang() }} barang</small></p>
+  {% endif %}
+</div>

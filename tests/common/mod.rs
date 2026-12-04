@@ -194,3 +194,32 @@ pub async fn total_mutasi(db: &PgPool, produk_id: i64) -> i64 {
     .await
     .unwrap()
 }
+
+/// Menambah produk ke keranjang kasir lewat service.
+pub async fn isi_keranjang(db: &PgPool, kasir_id: i64, produk_id: i64, jumlah: i32) {
+    kasir_umkm::services::keranjang::tambah(db, kasir_id, produk_id, jumlah)
+        .await
+        .unwrap();
+}
+
+/// Waktu tetap untuk tes: 3 Des 2026 17.30 UTC = 4 Des 2026 00.30 WIB.
+pub fn waktu_tes() -> chrono::DateTime<chrono::Utc> {
+    use chrono::TimeZone;
+    chrono::Utc
+        .with_ymd_and_hms(2026, 12, 3, 17, 30, 0)
+        .unwrap()
+}
+
+/// Isian pembayaran tunai tanpa diskon.
+pub fn bayar_tunai(dibayar: i64) -> kasir_umkm::services::transaksi::InputBayar {
+    kasir_umkm::services::transaksi::InputBayar {
+        diskon: 0,
+        metode_bayar: kasir_umkm::models::transaksi::MetodeBayar::Tunai,
+        dibayar: Some(dibayar),
+    }
+}
+
+/// Jumlah baris di sebuah tabel (nama tabel ditulis tetap di tes, bukan input).
+pub async fn hitung_baris(db: &PgPool, sql: &'static str) -> i64 {
+    sqlx::query_scalar(sql).fetch_one(db).await.unwrap()
+}

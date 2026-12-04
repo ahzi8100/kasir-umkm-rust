@@ -27,7 +27,7 @@ cargo run
 | `match` pada hasil service, termasuk pola `A \| B` | `catat_penyesuaian` | [A5](A05-struct-dan-enum.md) |
 | `Option::and_then`, `map`, `unwrap_or_default` | `riwayat` (membaca filter) | [A5](A05-struct-dan-enum.md) |
 | `Default` dan struct update `..Default::default()` | `FilterMutasi` | [A5](A05-struct-dan-enum.md) |
-| Tuple sebagai nilai kembali | `rentang_utc -> (DateTime<Utc>, DateTime<Utc>)` | [A3](A03-fungsi-dan-kontrol.md) |
+| Tuple sebagai nilai kembali | `rentang_utc -> (DateTime<Utc>, DateTime<Utc>)` | [A3](A03-fungsi-dan-alur.md) |
 | Drop menjalankan rollback | `sesuaikan_stok` saat selisih 0 | [A4](A04-ownership.md) |
 
 ## Langkah membangun ulang

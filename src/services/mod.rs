@@ -6,10 +6,12 @@
 use sqlx::PgPool;
 
 pub mod auth;
+pub mod keranjang;
 pub mod pengaturan;
 pub mod pengguna;
 pub mod produk;
 pub mod stok;
+pub mod transaksi;
 
 /// Memastikan database bisa dihubungi, dipakai oleh `GET /health`.
 pub async fn cek_database(db: &PgPool) -> Result<(), sqlx::Error> {

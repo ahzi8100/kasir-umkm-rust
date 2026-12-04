@@ -1,0 +1,39 @@
+/* struk.css: khusus halaman struk. Ukuran kertas diatur di driver printer;
+   di sini hanya lebar konten (58 atau 80 mm) dan huruf monospace kecil. */
+
+@page { margin: 0; }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #000;
+  background: #fff;
+}
+
+.struk { padding: 3mm; margin: 0 auto; }
+.lebar-58 .struk { width: 58mm; }
+.lebar-80 .struk { width: 80mm; font-size: 13px; }
+
+.struk p { margin: 0; }
+.struk hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+.tengah { text-align: center; }
+.baris { display: flex; justify-content: space-between; gap: 2mm; }
+.baris span:last-child { text-align: right; white-space: nowrap; }
+.item { margin-bottom: 1mm; }
+.total { font-weight: bold; font-size: 1.15em; }
+.dibatalkan { text-align: center; font-weight: bold; margin: 2mm 0; }
+
+/* Tombol di layar, tidak ikut dicetak. */
+.aksi { display: flex; gap: 1rem; justify-content: center; align-items: center; margin: 1.5rem 0; font-family: system-ui, sans-serif; font-size: 1rem; }
+.aksi button, .aksi a { padding: 0.6rem 1.2rem; border-radius: 0.4rem; border: 1px solid #1d4ed8; font-size: 1rem; cursor: pointer; }
+.aksi button { background: #1d4ed8; color: #fff; }
+.aksi a { color: #1d4ed8; text-decoration: none; }
+
+@media print {
+  .tidak-dicetak { display: none !important; }
+  .struk { margin: 0; }
+}

@@ -123,6 +123,35 @@ pub async fn cari(
     Ok(Halaman::dari_baris(baris, hal))
 }
 
+/// Pencarian untuk layar kasir: hanya produk aktif, maksimal 20 hasil.
+pub async fn cari_untuk_kasir(db: &PgPool, kata: &str) -> Result<Vec<Produk>, AppError> {
+    let daftar = sqlx::query_as::<_, Produk>(
+        "SELECT p.*, k.nama AS nama_kategori
+         FROM produk p
+         LEFT JOIN kategori k ON k.id = p.kategori_id
+         WHERE p.aktif AND (p.nama ILIKE $1 OR p.barcode ILIKE $1)
+         ORDER BY p.nama, p.id
+         LIMIT 20",
+    )
+    .bind(pola_ilike(kata))
+    .fetch_all(db)
+    .await?;
+    Ok(daftar)
+}
+
+/// Id produk aktif yang barcode-nya sama persis dengan `barcode`.
+pub async fn cari_barcode_aktif(db: &PgPool, barcode: &str) -> Result<Option<i64>, AppError> {
+    let Some(barcode) = normalisasi_barcode(Some(barcode)) else {
+        return Ok(None);
+    };
+    let id = sqlx::query_scalar("SELECT id FROM produk WHERE barcode = $1 AND aktif")
+        .bind(barcode)
+        .fetch_optional(db)
+        .await?;
+    Ok(id)
+}
+
+/// Mengambil satu produk menurut id, termasuk yang nonaktif.
 pub async fn ambil(db: &PgPool, id: i64) -> Result<Produk, AppError> {
     sqlx::query_as::<_, Produk>(
         "SELECT p.*, k.nama AS nama_kategori

@@ -1,0 +1,11 @@
+{#- Hanya angka hasil hitungan server. `data-total` dibaca tombol "Uang pas". -#}
+<div class="ringkasan" data-total="{{ total }}">
+  <span>Subtotal</span><span class="angka">{{ subtotal|rupiah }}</span>
+  {% if diskon > 0 %}<span>Diskon</span><span class="angka">-{{ diskon|rupiah }}</span>{% endif %}
+  <span class="total">TOTAL</span><span class="angka total">{{ total|rupiah }}</span>
+  {% if tunai %}
+  <span>Kembalian</span>
+  <span class="angka">{% if let Some(k) = kembalian %}{{ (*k)|rupiah }}{% else %}–{% endif %}</span>
+  {% endif %}
+</div>
+{% if let Some(c) = catatan %}<p class="catatan-ringkasan"><small>{{ c }}</small></p>{% endif %}

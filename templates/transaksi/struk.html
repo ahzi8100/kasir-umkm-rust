@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+{#- Halaman struk berdiri sendiri (tanpa base.html) agar hasil cetaknya bersih. -#}
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Struk {{ t.nomor }}</title>
+  <link rel="stylesheet" href="/static/struk.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body class="lebar-{{ toko.lebar_struk_mm }}">
+  <main class="struk">
+    <header class="tengah">
+      <strong>{{ toko.nama_toko }}</strong>
+      {% if !toko.alamat.is_empty() %}<br>{{ toko.alamat }}{% endif %}
+      {% if !toko.telepon.is_empty() %}<br>Telp. {{ toko.telepon }}{% endif %}
+    </header>
+
+    {% if t.batal() %}
+    <p class="dibatalkan">*** DIBATALKAN ***</p>
+    {% endif %}
+
+    <hr>
+    <p>
+      {{ t.nomor }}<br>
+      {{ waktu|tanggal }}<br>
+      Kasir: {{ t.nama_kasir }}
+    </p>
+    <hr>
+
+    {% for i in item %}
+    <div class="item">
+      <div>{{ i.nama_produk }}</div>
+      <div class="baris"><span>{{ i.jumlah }} x {{ i.harga_satuan|rupiah }}</span><span>{{ i.subtotal|rupiah }}</span></div>
+    </div>
+    {% endfor %}
+    <hr>
+
+    <div class="baris"><span>Subtotal</span><span>{{ t.subtotal|rupiah }}</span></div>
+    {% if t.diskon > 0 %}
+    <div class="baris"><span>Diskon</span><span>-{{ t.diskon|rupiah }}</span></div>
+    {% endif %}
+    <div class="baris total"><span>TOTAL</span><span>{{ t.total|rupiah }}</span></div>
+    <div class="baris"><span>{{ t.metode_bayar }}</span><span>{{ t.dibayar|rupiah }}</span></div>
+    {% if t.tunai() %}
+    <div class="baris"><span>Kembalian</span><span>{{ t.kembalian|rupiah }}</span></div>
+    {% endif %}
+    <hr>
+
+    {% if !toko.catatan_struk.is_empty() %}
+    <p class="tengah">{{ toko.catatan_struk }}</p>
+    {% endif %}
+    {% if t.batal() %}
+    <p class="dibatalkan">*** DIBATALKAN ***</p>
+    {% endif %}
+  </main>
+
+  <nav class="aksi tidak-dicetak">
+    <button type="button" data-aksi="cetak">Cetak</button>
+    <a href="/kasir">Transaksi baru</a>
+  </nav>
+</body>
+</html>
