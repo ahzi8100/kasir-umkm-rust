@@ -17,6 +17,7 @@
   <td>
     <div class="aksi-baris">
       <a href="/produk/{{ p.id }}/ubah" role="button" class="outline">Ubah</a>
+      <a href="/stok/mutasi?produk={{ p.id }}" role="button" class="secondary outline">Riwayat</a>
       <form method="post" action="/produk/{{ p.id }}/aktif"
             hx-post="/produk/{{ p.id }}/aktif" hx-target="closest tr" hx-swap="outerHTML"
             {% if p.aktif %}hx-confirm="Nonaktifkan {{ p.nama }}? Produk tidak akan muncul di layar kasir."{% endif %}>

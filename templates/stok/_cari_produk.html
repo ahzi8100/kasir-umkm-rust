@@ -1,0 +1,32 @@
+{#- Pencarian produk bersama untuk halaman barang masuk dan stok opname.
+    Membutuhkan variabel: url_halaman, q, hasil. -#}
+<form method="get" action="{{ url_halaman }}" role="search" class="form-sedang">
+  <fieldset role="group">
+    <input type="search" name="q" value="{{ q }}" placeholder="Cari nama atau barcode produk" aria-label="Cari produk" autofocus>
+    <button type="submit">Cari</button>
+  </fieldset>
+</form>
+{% if !q.is_empty() %}
+  {% if hasil.is_empty() %}
+  <p>Tidak ada produk yang cocok dengan "{{ q }}".</p>
+  {% else %}
+  <div class="overflow-auto">
+  <table class="rapat">
+    <thead><tr><th>Produk</th><th class="angka">Stok</th><th></th></tr></thead>
+    <tbody>
+      {% for p in hasil %}
+      <tr>
+        <td>
+          {{ p.nama }}
+          {% if !p.aktif %}<span class="badge badge-nonaktif">nonaktif</span>{% endif %}
+          {% if let Some(barcode) = p.barcode %}<br><small>{{ barcode }}</small>{% endif %}
+        </td>
+        <td class="angka">{{ p.stok }} {{ p.satuan }}</td>
+        <td><a href="{{ url_halaman }}?produk_id={{ p.id }}" role="button" class="outline">Pilih</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+{% endif %}

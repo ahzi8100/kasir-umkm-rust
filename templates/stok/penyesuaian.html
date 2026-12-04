@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "komponen/macros.html" as m %}
+{% block konten %}
+<hgroup>
+  <h1>Stok opname</h1>
+  <p>Samakan stok di sistem dengan hasil hitung fisik di rak.</p>
+</hgroup>
+{% if let Some(p) = produk %}
+<article class="form-sedang">
+  <header>
+    <strong>{{ p.nama }}</strong><br>
+    <small>Stok di sistem: {{ p.stok }} {{ p.satuan }}</small>
+  </header>
+  <form method="post" action="/stok/penyesuaian">
+    <input type="hidden" name="produk_id" value="{{ p.id }}">
+    {% call m::field("Stok fisik (hasil hitung)", "stok_fisik", form.stok_fisik, error.untuk("stok_fisik")) %}{% endcall %}
+    {% call m::field("Alasan (wajib, misalnya rusak, hilang, salah hitung)", "alasan", form.alasan, error.untuk("alasan")) %}{% endcall %}
+    <div class="grid">
+      <a href="/stok/penyesuaian" role="button" class="secondary outline">Pilih produk lain</a>
+      <button type="submit">Simpan penyesuaian</button>
+    </div>
+  </form>
+</article>
+{% else %}
+{% let url_halaman = "/stok/penyesuaian" %}
+{% include "stok/_cari_produk.html" %}
+{% endif %}
+{% endblock %}

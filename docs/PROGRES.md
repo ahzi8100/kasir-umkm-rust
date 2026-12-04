@@ -222,3 +222,57 @@ per field) serta unit test validasi form produk, `pola_ilike`, `normalisasi_barc
 - Hapus kategori memakai `hx-confirm`; handler membalas `HX-Redirect` untuk htmx
   atau 303 untuk form biasa (`views::arahkan`).
 - `Pesan.teks` menjadi `String` agar pesan gagal bisa memuat alasan validasi.
+
+## Tahap 4 — Manajemen stok
+
+**Status:** selesai · tag `tahap-4`
+
+**Yang dibangun**
+
+- `src/services/stok.rs`: `barang_masuk` (opsional memperbarui harga beli, dalam
+  satu transaksi dengan mutasi), `sesuaikan_stok` (stok opname dengan
+  `SELECT ... FOR UPDATE`, selisih 0 tidak mencatat apa pun, hasil berupa enum
+  `HasilPenyesuaian`), `riwayat_mutasi` (filter produk, jenis, rentang waktu UTC,
+  paginasi 50), dan `produk_menipis`.
+- `src/util/waktu.rs`: `hari_ini`, `awal_bulan`, `parse_tanggal`, `awal_hari_utc`,
+  `rentang_utc` (tanggal lokal toko → batas UTC, akhir eksklusif),
+  `format_tanggal_saja`.
+- `Produk::kekurangan()`.
+- Rute `/stok/masuk` (semua peran), `/stok/penyesuaian` dan `/stok/mutasi`
+  (pemilik), `/stok/menipis` (semua peran).
+- Template `stok/masuk.html`, `stok/penyesuaian.html`, `stok/_cari_produk.html`,
+  `stok/mutasi.html`, `stok/menipis.html`; menu **Stok** (dropdown untuk pemilik,
+  tautan **Barang Masuk** untuk kasir); tombol **Riwayat** di baris produk.
+
+**Cara mencoba**
+
+1. Pemilik → **Stok → Barang masuk** → cari "gula" → **Pilih** → isi jumlah 12,
+   harga beli baru 16.500 → simpan. Stok bertambah dan harga beli berubah.
+2. **Stok → Stok opname** → pilih produk yang sama → isi stok fisik lebih kecil
+   dari stok sistem dan alasan → simpan. Isi lagi dengan angka yang sama → pesan
+   "Stok fisik sama dengan stok sistem; tidak ada perubahan."
+3. **Stok → Riwayat mutasi**: tampil stok awal, masuk, dan penyesuaian beserta nama
+   pengguna. Klik nama produk untuk menyaring per produk; coba filter tanggal.
+4. **Stok → Stok menipis**: produk di bawah minimum, dengan tombol **Catat barang
+   masuk**.
+5. Login sebagai kasir: bisa mencatat barang masuk dan melihat stok menipis, tetapi
+   `/stok/penyesuaian` dan `/stok/mutasi` menampilkan 403.
+
+**Tes:** `tests/stok.rs` (invarian stok = Σ mutasi dan `stok_setelah` berjalan
+setelah operasi campuran, penyesuaian selisih 0, stok fisik negatif dan alasan
+kosong ditolak, barang masuk jumlah 0 ditolak dan harga beli opsional, nama
+pengguna di riwayat, filter tanggal mutasi per zona WIB, stok menipis hanya produk
+aktif, hak akses semua halaman stok) dan unit test `util::waktu`.
+
+**Keputusan di luar dokumen**
+
+- Pemilihan produk di halaman barang masuk dan stok opname memakai pencarian
+  `?q=` biasa lalu tautan `?produk_id=`, tanpa htmx. Lebih sederhana dan tetap
+  nyaman di layar kecil.
+- Kasir boleh membuka **Stok menipis** (dokumen hanya menyebut "semua peran" untuk
+  barang masuk); daftar ini membantu kasir tahu barang apa yang perlu dipesan.
+- Kasir tidak punya dropdown Stok; menu kasir hanya **Barang Masuk** agar tidak
+  menampilkan tautan yang berujung 403.
+- Filter tanggal riwayat memakai input `type="date"`; tanggal yang tidak valid
+  diabaikan (bukan error), sama seperti filter lain.
+- Harga beli baru di barang masuk opsional: kosong berarti harga lama tetap.

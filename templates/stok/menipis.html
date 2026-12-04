@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block konten %}
+<hgroup>
+  <h1>Stok menipis</h1>
+  <p>Produk aktif yang stoknya sama dengan atau di bawah stok minimum. Saatnya membeli ulang.</p>
+</hgroup>
+{% if produk.is_empty() %}
+<p>Semua stok aman.</p>
+{% else %}
+<div class="overflow-auto">
+<table class="rapat">
+  <thead>
+    <tr>
+      <th>Produk</th><th>Kategori</th><th class="angka">Stok</th>
+      <th class="angka">Minimum</th><th class="angka">Kurang</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in produk %}
+    <tr>
+      <td>{{ p.nama }}</td>
+      <td>{{ p.label_kategori() }}</td>
+      <td class="angka">{{ p.stok }} {{ p.satuan }}</td>
+      <td class="angka">{{ p.stok_minimum }}</td>
+      <td class="angka">{{ p.kekurangan() }}</td>
+      <td><a href="/stok/masuk?produk_id={{ p.id }}" role="button" class="outline">Catat barang masuk</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

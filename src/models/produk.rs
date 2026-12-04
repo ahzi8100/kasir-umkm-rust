@@ -35,6 +35,11 @@ impl Produk {
         self.stok <= self.stok_minimum
     }
 
+    /// Selisih stok terhadap stok minimum (0 jika stok sudah cukup).
+    pub fn kekurangan(&self) -> i32 {
+        (self.stok_minimum - self.stok).max(0)
+    }
+
     /// Nama kategori untuk ditampilkan.
     pub fn label_kategori(&self) -> &str {
         self.nama_kategori.as_deref().unwrap_or("Tanpa kategori")

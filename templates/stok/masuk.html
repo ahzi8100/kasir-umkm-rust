@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "komponen/macros.html" as m %}
+{% block konten %}
+<hgroup>
+  <h1>Barang masuk</h1>
+  <p>Catat barang yang datang dari supplier. <a href="/stok/menipis">Lihat stok menipis</a></p>
+</hgroup>
+{% if let Some(p) = produk %}
+<article class="form-sedang">
+  <header>
+    <strong>{{ p.nama }}</strong><br>
+    <small>Stok sekarang: {{ p.stok }} {{ p.satuan }} · Harga beli saat ini: {{ p.harga_beli|rupiah }}</small>
+  </header>
+  <form method="post" action="/stok/masuk">
+    <input type="hidden" name="produk_id" value="{{ p.id }}">
+    {% call m::field("Jumlah masuk", "jumlah", form.jumlah, error.untuk("jumlah")) %}{% endcall %}
+    {% call m::field("Harga beli baru per satuan (opsional)", "harga_beli", form.harga_beli, error.untuk("harga_beli")) %}{% endcall %}
+    {% call m::field("Catatan (opsional, misalnya nama supplier)", "catatan", form.catatan, error.untuk("catatan")) %}{% endcall %}
+    <div class="grid">
+      <a href="/stok/masuk" role="button" class="secondary outline">Pilih produk lain</a>
+      <button type="submit">Simpan barang masuk</button>
+    </div>
+  </form>
+</article>
+{% else %}
+{% let url_halaman = "/stok/masuk" %}
+{% include "stok/_cari_produk.html" %}
+{% endif %}
+{% endblock %}

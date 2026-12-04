@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block konten %}
+<hgroup>
+  <h1>Riwayat mutasi stok</h1>
+  <p>Setiap perubahan stok tercatat di sini, terbaru lebih dulu.</p>
+</hgroup>
+<form method="get" action="/stok/mutasi" class="filter">
+  {% if let Some(p) = produk %}
+  <div>
+    <input type="hidden" name="produk" value="{{ p.id }}">
+    <label>Produk</label>
+    <p><strong>{{ p.nama }}</strong> · <a href="/stok/mutasi">semua produk</a></p>
+  </div>
+  {% endif %}
+  <div>
+    <label for="jenis">Jenis</label>
+    <select id="jenis" name="jenis">
+      <option value="">Semua jenis</option>
+      {% for j in pilihan_jenis %}
+      <option value="{{ j.as_str() }}" {% if jenis == j.as_str() %}selected{% endif %}>{{ j }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="dari">Dari tanggal</label>
+    <input type="date" id="dari" name="dari" value="{{ dari }}">
+  </div>
+  <div>
+    <label for="sampai">Sampai tanggal</label>
+    <input type="date" id="sampai" name="sampai" value="{{ sampai }}">
+  </div>
+  <div><button type="submit" class="secondary">Terapkan</button></div>
+</form>
+{% if mutasi.is_empty() %}
+<p>Belum ada mutasi yang cocok.</p>
+{% else %}
+<div class="overflow-auto">
+<table class="rapat">
+  <thead>
+    <tr>
+      <th>Waktu</th><th>Produk</th><th>Jenis</th><th class="angka">Jumlah</th>
+      <th class="angka">Stok setelah</th><th>Pengguna</th><th>Catatan</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for baris in mutasi %}
+    <tr>
+      <td>{{ baris.waktu|tanggal }}</td>
+      <td><a href="/stok/mutasi?produk={{ baris.m.produk_id }}">{{ baris.m.nama_produk }}</a></td>
+      <td>
+        {{ baris.m.jenis }}
+        {% if let Some(transaksi_id) = baris.m.transaksi_id %}<br><small>transaksi #{{ transaksi_id }}</small>{% endif %}
+      </td>
+      <td class="angka">{% if baris.m.jumlah > 0 %}+{% endif %}{{ baris.m.jumlah }}</td>
+      <td class="angka">{{ baris.m.stok_setelah }}</td>
+      <td>{{ baris.m.nama_pengguna }}</td>
+      <td>{{ baris.m.catatan }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% include "komponen/paginasi.html" %}
+{% endblock %}

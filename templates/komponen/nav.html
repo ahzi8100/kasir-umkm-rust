@@ -11,6 +11,21 @@
       <li><a href="/kasir" {% if layout.menu == "kasir" %}aria-current="page"{% endif %}>Kasir</a></li>
       <li><a href="/produk" {% if layout.menu == "produk" %}aria-current="page"{% endif %}>Produk</a></li>
       {% if p.adalah_pemilik() %}
+      <li>
+        <details class="dropdown">
+          <summary {% if layout.menu == "stok" %}aria-current="page"{% endif %}>Stok</summary>
+          <ul>
+            <li><a href="/stok/masuk">Barang masuk</a></li>
+            <li><a href="/stok/penyesuaian">Stok opname</a></li>
+            <li><a href="/stok/mutasi">Riwayat mutasi</a></li>
+            <li><a href="/stok/menipis">Stok menipis</a></li>
+          </ul>
+        </details>
+      </li>
+      {% else %}
+      <li><a href="/stok/masuk" {% if layout.menu == "stok" %}aria-current="page"{% endif %}>Barang Masuk</a></li>
+      {% endif %}
+      {% if p.adalah_pemilik() %}
       <li><a href="/pengguna" {% if layout.menu == "pengguna" %}aria-current="page"{% endif %}>Pengguna</a></li>
       {% endif %}
     </ul>
