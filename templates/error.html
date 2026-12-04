@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block konten %}
+<article class="halaman-error">
+  <header><strong>{{ kode }}</strong> · {{ layout.judul }}</header>
+  <p>{{ pesan }}</p>
+  <footer><a href="/" role="button">Kembali ke beranda</a></footer>
+</article>
+{% endblock %}

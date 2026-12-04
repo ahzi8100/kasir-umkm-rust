@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {#- Matikan fitur eval htmx agar Content-Security-Policy ketat bisa dipakai. #}
+  <meta name="htmx-config" content='{"allowEval":false,"includeIndicatorStyles":false}'>
+  <title>{{ layout.judul }} · Kasir UMKM</title>
+  <link rel="stylesheet" href="/static/vendor/pico.min.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/vendor/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  {% include "komponen/nav.html" %}
+  <main class="container">
+    {% include "komponen/pesan.html" %}
+    <div id="pesan-htmx" aria-live="polite"></div>
+    {% block konten %}{% endblock %}
+  </main>
+  <div id="notifikasi" aria-live="assertive"></div>
+</body>
+</html>

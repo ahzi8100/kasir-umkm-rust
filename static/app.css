@@ -1,0 +1,76 @@
+/* app.css: hanya layout kasir, struk di layar, indikator loading, notifikasi,
+   badge, grafik batang dasbor, dan aturan cetak. Sisanya memakai Pico CSS. */
+
+.merek { text-decoration: none; }
+nav a[aria-current="page"] { font-weight: bold; text-decoration: underline; }
+nav form { margin: 0; }
+nav form button { margin: 0; padding: 0.25rem 0.75rem; }
+
+/* Angka rata kanan dengan lebar digit yang sama, agar mudah dibandingkan. */
+.angka { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Pesan sukses/gagal di atas halaman. */
+.pesan { padding: 0.75rem 1rem; margin-bottom: 1rem; }
+.pesan-sukses { border-left: 0.3rem solid var(--pico-ins-color); }
+.pesan-gagal { border-left: 0.3rem solid var(--pico-del-color); }
+#pesan-htmx:empty { display: none; }
+
+/* Pesan error di bawah field form. */
+.error-field { color: var(--pico-del-color); display: block; margin-top: -0.5rem; margin-bottom: 0.75rem; }
+
+/* Indikator loading htmx: tersembunyi, tampil selama request berjalan. */
+.htmx-indicator { opacity: 0; transition: opacity 200ms ease-in; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
+
+/* Notifikasi singkat saat request htmx gagal. */
+#notifikasi { position: fixed; right: 1rem; bottom: 1rem; z-index: 100; display: grid; gap: 0.5rem; max-width: 24rem; }
+.notifikasi { background: var(--pico-del-color); color: #fff; padding: 0.75rem 1rem; border-radius: var(--pico-border-radius); box-shadow: var(--pico-box-shadow); }
+
+/* Badge status. */
+.badge { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 1rem; font-size: 0.8rem; border: 1px solid currentColor; white-space: nowrap; }
+.badge-aktif, .badge-selesai { color: var(--pico-ins-color); }
+.badge-nonaktif, .badge-batal, .badge-menipis { color: var(--pico-del-color); }
+
+/* Tabel rapat untuk daftar panjang. */
+table.rapat td, table.rapat th { padding: 0.35rem 0.5rem; }
+td form, td fieldset { margin: 0; }
+td button, td [role="button"] { margin: 0; padding: 0.2rem 0.6rem; font-size: 0.85rem; }
+
+/* Filter di atas daftar: field berjajar. */
+.filter { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); align-items: end; }
+
+/* Layar kasir: dua kolom di layar lebar, bertumpuk di layar kecil. */
+.layar-kasir { display: grid; gap: 1.5rem; }
+@media (min-width: 1024px) {
+  .layar-kasir { grid-template-columns: 3fr 2fr; }
+}
+.panel-kasir { margin: 0; }
+#hasil-cari table { margin-bottom: 0; }
+.keranjang-item { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--pico-muted-border-color); }
+.keranjang-item .nama { grid-column: 1 / -1; }
+.keranjang-item fieldset[role="group"] { margin: 0; width: auto; }
+.keranjang-item button { padding: 0.2rem 0.7rem; margin: 0; }
+.keranjang-item output { padding: 0.2rem 0.8rem; min-width: 3rem; text-align: center; }
+.ringkasan { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; margin: 0.75rem 0; }
+.ringkasan .total { font-size: 1.4rem; font-weight: bold; }
+.nominal-cepat { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.nominal-cepat button { flex: 1; margin: 0; padding: 0.4rem; }
+#tombol-bayar { width: 100%; font-size: 1.25rem; }
+
+/* Kartu angka dasbor. */
+.kartu-angka { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); margin-bottom: 1.5rem; }
+.kartu-angka article { margin: 0; }
+.kartu-angka .nilai { font-size: 1.5rem; font-weight: bold; }
+
+/* Grafik batang dari HTML dan CSS; lebar batang dihitung di Rust. */
+.grafik-batang { display: grid; gap: 0.4rem; }
+.batang-baris { display: grid; grid-template-columns: 6.5rem 1fr 8rem; gap: 0.5rem; align-items: center; }
+.batang-wadah { background: var(--pico-muted-border-color); border-radius: 0.25rem; height: 1.25rem; }
+.batang { background: var(--pico-primary-background); height: 100%; border-radius: 0.25rem; min-width: 1px; }
+
+.halaman-error header strong { font-size: 1.5rem; }
+
+/* Saat dicetak, sembunyikan navigasi dan tombol. */
+@media print {
+  body > header, nav, .tidak-dicetak, #notifikasi { display: none !important; }
+}

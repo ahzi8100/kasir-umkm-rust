@@ -1,0 +1,21 @@
+# Database PostgreSQL untuk pengembangan.
+# Jalankan dengan: docker compose up -d db
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: kasir
+      POSTGRES_PASSWORD: kasir
+      POSTGRES_DB: kasir
+    ports:
+      - "5432:5432"
+    volumes:
+      - data_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kasir -d kasir"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  data_db:
