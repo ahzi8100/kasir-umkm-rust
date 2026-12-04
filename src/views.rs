@@ -5,6 +5,7 @@ use axum::http::HeaderMap;
 use axum::response::Html;
 
 use crate::error::AppError;
+use crate::models::pengguna::PenggunaLogin;
 
 /// Merender template menjadi HTML yang siap dikirim axum.
 ///
@@ -64,27 +65,35 @@ pub fn pesan_dari_kode(kode: &str) -> Option<Pesan> {
     }
 }
 
-/// Data yang dibutuhkan `base.html` di setiap halaman.
+/// Data yang dibutuhkan `base.html` dan `nav.html` di setiap halaman.
 pub struct Layout {
     pub judul: String,
+    /// Pengguna yang sedang login; `None` di halaman login dan halaman error.
+    pub pengguna: Option<PenggunaLogin>,
     /// Nama menu yang sedang aktif, misalnya `produk`, untuk menandai navigasi.
     pub menu: &'static str,
     pub pesan: Option<Pesan>,
 }
 
 impl Layout {
-    /// Layout untuk halaman biasa.
-    pub fn baru(judul: impl Into<String>, menu: &'static str) -> Layout {
+    /// Layout untuk halaman milik pengguna yang sudah login.
+    pub fn baru(judul: impl Into<String>, menu: &'static str, pengguna: &PenggunaLogin) -> Layout {
         Layout {
             judul: judul.into(),
+            pengguna: Some(pengguna.clone()),
             menu,
             pesan: None,
         }
     }
 
-    /// Layout untuk halaman tanpa menu aktif, misalnya halaman error.
+    /// Layout tanpa pengguna, misalnya untuk halaman login dan halaman error.
     pub fn tamu(judul: impl Into<String>) -> Layout {
-        Layout::baru(judul, "")
+        Layout {
+            judul: judul.into(),
+            pengguna: None,
+            menu: "",
+            pesan: None,
+        }
     }
 
     /// Menambahkan pesan dari kode `?pesan=`, jika kodenya dikenal.
@@ -92,6 +101,21 @@ impl Layout {
         self.pesan = kode.and_then(pesan_dari_kode);
         self
     }
+
+    /// Menambahkan pesan gagal dengan teks tetap.
+    pub fn dengan_pesan_gagal(mut self, teks: &'static str) -> Layout {
+        self.pesan = Some(Pesan {
+            jenis: "gagal",
+            teks,
+        });
+        self
+    }
+}
+
+/// Parameter `?pesan=<kode>` yang dibaca halaman setelah redirect.
+#[derive(Debug, Default, serde::Deserialize)]
+pub struct ParamPesan {
+    pub pesan: Option<String>,
 }
 
 /// Filter kustom Askama.

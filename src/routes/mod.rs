@@ -5,15 +5,20 @@
 
 use axum::Router;
 use axum::middleware;
-use axum::routing::get;
+use axum::routing::{get, post};
 use tower_http::services::ServeDir;
 use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
 use tracing::Level;
 
-use crate::error;
 use crate::state::AppState;
+use crate::{auth as autentikasi, error};
 
+pub mod akun;
+pub mod auth;
 pub mod beranda;
+pub mod dasbor;
+pub mod kasir;
+pub mod pengguna;
 
 /// Menyusun seluruh rute beserta middleware-nya.
 pub fn router(state: AppState) -> Router {
@@ -26,12 +31,33 @@ pub fn router(state: AppState) -> Router {
         .on_response(DefaultOnResponse::new().level(Level::INFO));
 
     Router::new()
-        .route("/", get(beranda::index))
+        // Tahap 1
         .route("/health", get(beranda::health))
         .nest_service("/static", file_statis)
+        // Tahap 2
+        .route("/", get(beranda::index))
+        .route("/login", get(auth::halaman_login).post(auth::proses_login))
+        .route("/logout", post(auth::logout))
+        .route(
+            "/akun/password",
+            get(akun::halaman_password).post(akun::ganti_password),
+        )
+        .route("/dasbor", get(dasbor::index))
+        .route("/kasir", get(kasir::layar))
+        .route("/pengguna", get(pengguna::daftar).post(pengguna::buat))
+        .route("/pengguna/baru", get(pengguna::form_baru))
+        .route("/pengguna/{id}/aktif", post(pengguna::atur_aktif))
+        .route(
+            "/pengguna/{id}/reset-password",
+            post(pengguna::reset_password),
+        )
         .fallback(error::tidak_ditemukan)
-        // Layer yang ditambahkan belakangan membungkus layer sebelumnya,
-        // jadi `trace` adalah lapisan terluar.
+        // Layer yang ditambahkan belakangan membungkus layer sebelumnya.
+        // Urutan dari dalam ke luar: cek Origin → penampil error → trace.
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            autentikasi::cek_origin,
+        ))
         .layer(middleware::from_fn(error::tampilkan_error))
         .layer(trace)
         .with_state(state)

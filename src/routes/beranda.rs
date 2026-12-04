@@ -1,30 +1,21 @@
 //! Beranda dan pemeriksaan kesehatan aplikasi.
 
-use askama::Template;
 use axum::extract::State;
 use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
+use axum::response::{IntoResponse, Redirect, Response};
 
-use crate::error::AppError;
+use crate::models::pengguna::PenggunaLogin;
 use crate::services;
 use crate::state::AppState;
-use crate::views::{Layout, render};
 
-/// Beranda sementara: menampilkan nama toko dari database.
-#[derive(Template)]
-#[template(path = "beranda/index.html")]
-struct HalamanBeranda {
-    layout: Layout,
-    nama_toko: String,
-}
-
-/// `GET /`
-pub async fn index(State(state): State<AppState>) -> Result<impl IntoResponse, AppError> {
-    let pengaturan = services::pengaturan::ambil(&state.db).await?;
-    render(&HalamanBeranda {
-        layout: Layout::baru("Beranda", "beranda"),
-        nama_toko: pengaturan.nama_toko,
-    })
+/// `GET /`: pemilik diarahkan ke dasbor, kasir ke layar kasir.
+/// Tamu otomatis diarahkan ke `/login` oleh extractor `PenggunaLogin`.
+pub async fn index(pengguna: PenggunaLogin) -> Redirect {
+    if pengguna.adalah_pemilik() {
+        Redirect::to("/dasbor")
+    } else {
+        Redirect::to("/kasir")
+    }
 }
 
 /// `GET /health`: `OK` jika database bisa dihubungi, 503 jika tidak.

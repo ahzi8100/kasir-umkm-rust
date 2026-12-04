@@ -4,11 +4,14 @@
 use std::time::Duration;
 
 use anyhow::Context;
+use chrono::Utc;
+use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
 use kasir_umkm::config::Config;
+use kasir_umkm::services;
 use kasir_umkm::{AppState, buat_app};
 
 #[tokio::main]
@@ -43,6 +46,24 @@ async fn main() -> anyhow::Result<()> {
         .await
         .context("gagal menjalankan migrasi database")?;
 
+    // Akun pemilik pertama dibuat dari .env jika tabel pengguna masih kosong.
+    let dibuat = services::auth::bootstrap_pemilik(
+        &db,
+        config.pemilik_username.as_deref(),
+        config.pemilik_password.as_deref(),
+    )
+    .await
+    .context("gagal menyiapkan akun pemilik pertama")?;
+    if dibuat {
+        tracing::warn!(
+            username = config.pemilik_username.as_deref().unwrap_or_default(),
+            "akun pemilik pertama dibuat dari .env; segera login dan ganti password-nya"
+        );
+    }
+
+    // Tugas latar: bersihkan sesi kedaluwarsa setiap jam.
+    tokio::spawn(bersihkan_sesi_berkala(db.clone()));
+
     let alamat = config.alamat_server;
     let state = AppState::baru(db, config);
     let app = buat_app(state);
@@ -59,6 +80,23 @@ async fn main() -> anyhow::Result<()> {
 
     tracing::info!("server berhenti dengan rapi");
     Ok(())
+}
+
+/// Menghapus sesi kedaluwarsa setiap jam, selama server berjalan.
+///
+/// `tokio::spawn` menjalankan fungsi ini sebagai tugas terpisah. Karena tugas
+/// itu bisa hidup lebih lama dari `main`, ia harus memiliki datanya sendiri:
+/// itulah sebabnya pool di-clone lalu dipindahkan (`move`) ke sini.
+async fn bersihkan_sesi_berkala(db: PgPool) {
+    let mut jeda = tokio::time::interval(Duration::from_secs(60 * 60));
+    loop {
+        jeda.tick().await;
+        match services::auth::bersihkan_sesi_kedaluwarsa(&db, Utc::now()).await {
+            Ok(0) => {}
+            Ok(jumlah) => tracing::info!(jumlah, "sesi kedaluwarsa dibersihkan"),
+            Err(error) => tracing::warn!(%error, "gagal membersihkan sesi kedaluwarsa"),
+        }
+    }
 }
 
 /// Selesai saat pengguna menekan Ctrl+C atau saat Docker mengirim SIGTERM.

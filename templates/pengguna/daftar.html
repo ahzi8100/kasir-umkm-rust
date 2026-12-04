@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block konten %}
+<hgroup>
+  <h1>Pengguna</h1>
+  <p>Akun pemilik dan kasir yang bisa masuk ke aplikasi.</p>
+</hgroup>
+<p><a href="/pengguna/baru" role="button">Tambah pengguna</a></p>
+<div class="overflow-auto">
+<table class="rapat">
+  <thead>
+    <tr><th>Username</th><th>Nama</th><th>Peran</th><th>Status</th><th>Aksi</th></tr>
+  </thead>
+  <tbody>
+    {% for p in pengguna %}
+    {% include "pengguna/_baris.html" %}
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

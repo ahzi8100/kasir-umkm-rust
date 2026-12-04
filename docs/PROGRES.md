@@ -85,3 +85,75 @@ file statis, halaman 404, beranda).
   (dijawab halaman penuh) agar tombol Back browser tidak menampilkan partial.
 - `.gitattributes` memaksa akhir baris LF agar `cargo fmt` konsisten di Windows
   dan Linux.
+
+## Tahap 2 — Pengguna, login, dan hak akses
+
+**Status:** selesai · tag `tahap-2`
+
+**Yang dibangun**
+
+- Migrasi `0002_pengguna_sesi.sql`; model `Pengguna`, `PenggunaLogin`, enum `Peran`
+  (`src/models/pengguna.rs`), dipetakan dari kolom `TEXT` lewat
+  `#[sqlx(try_from = "String")]`.
+- `src/services/auth.rs`: hash/verifikasi argon2 di `spawn_blocking`, token sesi
+  32 byte (hex di cookie, SHA-256 di database), login dengan hash tiruan untuk
+  username yang tidak ada, logout, ganti password (menghapus sesi lain), bootstrap
+  pemilik, pembersihan sesi kedaluwarsa.
+- `src/services/pengguna.rs`: daftar, tambah, aktif/nonaktif (tidak bisa
+  menonaktifkan diri sendiri, minimal satu pemilik aktif, sesi target dihapus),
+  reset password (sesi target dihapus).
+- `src/auth/mod.rs`: extractor `PenggunaLogin` dan `Pemilik` (`FromRequestParts`
+  tanpa `async_trait`), helper cookie, middleware `cek_origin`.
+- `src/util/validasi.rs`: `ErrorField`, `ErrorForm`, dan validator umum.
+- Rute: `/login`, `/logout`, `/`, `/akun/password`, `/dasbor` (sementara),
+  `/kasir` (sementara), `/pengguna`, `/pengguna/baru`, `/pengguna/{id}/aktif`,
+  `/pengguna/{id}/reset-password`.
+- Template: `auth/login.html`, `akun/password.html`, `dasbor/index.html`,
+  `kasir/layar.html`, `pengguna/daftar.html`, `pengguna/form.html`,
+  `pengguna/_baris.html`, `komponen/macros.html` (macro `field`), navigasi sesuai peran.
+- `main.rs`: bootstrap pemilik saat startup dan tugas latar pembersihan sesi
+  setiap jam.
+
+**Cara mencoba**
+
+1. Pastikan `.env` berisi `PEMILIK_USERNAME` dan `PEMILIK_PASSWORD`, lalu `cargo run`.
+   Log menampilkan peringatan "akun pemilik pertama dibuat". Jalankan ulang: peringatan
+   itu tidak muncul lagi.
+2. Buka `http://localhost:3000` → diarahkan ke `/login`. Masuk sebagai pemilik →
+   diarahkan ke `/dasbor`.
+3. Menu **Pengguna** → **Tambah pengguna** → buat kasir. Coba isian salah (username
+   pendek, password 5 karakter) untuk melihat pesan per field.
+4. Di browser lain (atau jendela privat), login sebagai kasir → diarahkan ke `/kasir`.
+   Buka `http://localhost:3000/pengguna` → 403.
+5. Sebagai pemilik, klik **Nonaktifkan** pada kasir (muncul konfirmasi). Refresh
+   jendela kasir → kembali ke halaman login.
+6. Klik nama Anda di kanan atas untuk mengganti password.
+
+**Tes:** `tests/auth.rs` (bootstrap, cookie aman, hanya hash disimpan, pesan login
+umum termasuk akun nonaktif, sesi kedaluwarsa, pengguna nonaktif, logout, ganti
+password, pembersihan sesi, tamu → `/login` termasuk `HX-Redirect`, redirect per
+peran, kasir → 403, cek Origin) dan `tests/pengguna.rs` (tambah, error per field,
+username duplikat, nonaktifkan memutus sesi, partial htmx, tidak bisa menonaktifkan
+diri, minimal satu pemilik aktif, reset password).
+
+**Keputusan di luar dokumen**
+
+- Dependency `argon2` dan `axum-extra` (fitur `cookie`) ditambahkan di tahap ini
+  (lihat catatan Tahap 1).
+- `[profile.dev.package.argon2]` dan `blake2` diberi `opt-level = 3` agar hashing
+  di build debug dan tes tidak lambat (tanpa ini satu hash bisa >1 detik).
+- Service tambahan `src/services/pengguna.rs` untuk kelola akun (bagian 5 hanya
+  menyebut `auth`); logika password dan sesi tetap di `services/auth.rs`.
+- Cookie sesi tanpa `Max-Age` (hilang saat browser ditutup); masa berlaku
+  sebenarnya dijaga kolom `kedaluwarsa_pada`. `axum-extra` tidak mengekspor tipe
+  durasi `time` yang dibutuhkan `Max-Age`, dan menambah crate `time` tidak sepadan.
+- Username dari form otomatis diubah ke huruf kecil (login juga), lalu divalidasi
+  `[a-z0-9_.]{3,32}`. Password dibatasi 8–128 karakter.
+- Form aktif/nonaktif mengirim nilai tujuan (`aktif=true/false`), bukan "toggle",
+  supaya klik ganda tidak membalik status dua kali.
+- Form yang gagal validasi dirender ulang dengan status 422.
+- Reset password yang gagal validasi merender ulang daftar pengguna dengan pesan
+  di atas halaman (form reset berada di dalam baris tabel).
+- Askama 0.16 mewajibkan `{% endcall %}` setelah setiap `{% call %}`.
+- Navigasi hanya menampilkan menu yang halamannya sudah ada di tahap ini; menu
+  lain ditambahkan di tahap yang membangunnya.

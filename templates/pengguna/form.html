@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "komponen/macros.html" as m %}
+{% block konten %}
+<h1>Tambah pengguna</h1>
+<form method="post" action="/pengguna" class="form-sempit">
+  {% call m::field("Username (huruf kecil, angka, titik, garis bawah)", "username", form.username, error.untuk("username")) %}{% endcall %}
+  {% call m::field("Nama", "nama", form.nama, error.untuk("nama")) %}{% endcall %}
+  {% call m::field("Password (minimal 8 karakter)", "password", "", error.untuk("password"), "password") %}{% endcall %}
+  <label for="peran">Peran</label>
+  <select id="peran" name="peran" {% if error.untuk("peran").is_some() %}aria-invalid="true"{% endif %}>
+    <option value="kasir" {% if form.peran == "kasir" %}selected{% endif %}>Kasir</option>
+    <option value="pemilik" {% if form.peran == "pemilik" %}selected{% endif %}>Pemilik</option>
+  </select>
+  {% if let Some(pesan) = error.untuk("peran") %}<small class="error-field">{{ pesan }}</small>{% endif %}
+  <div class="grid">
+    <a href="/pengguna" role="button" class="secondary outline">Batal</a>
+    <button type="submit">Simpan</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,34 @@
+<tr id="pengguna-{{ p.id }}">
+  <td>{{ p.username }}</td>
+  <td>{{ p.nama }}</td>
+  <td>{{ p.peran }}</td>
+  <td>
+    {% if p.aktif %}<span class="badge badge-aktif">Aktif</span>{% else %}<span class="badge badge-nonaktif">Nonaktif</span>{% endif %}
+  </td>
+  <td>
+    {% if p.id != pengguna_login_id %}
+    <form method="post" action="/pengguna/{{ p.id }}/aktif"
+          hx-post="/pengguna/{{ p.id }}/aktif" hx-target="closest tr" hx-swap="outerHTML"
+          {% if p.aktif %}hx-confirm="Nonaktifkan akun {{ p.username }}? Sesi login-nya akan langsung diputus."{% endif %}>
+      {% if p.aktif %}
+      <input type="hidden" name="aktif" value="false">
+      <button type="submit" class="secondary outline">Nonaktifkan</button>
+      {% else %}
+      <input type="hidden" name="aktif" value="true">
+      <button type="submit" class="outline">Aktifkan</button>
+      {% endif %}
+    </form>
+    <details>
+      <summary>Reset password</summary>
+      <form method="post" action="/pengguna/{{ p.id }}/reset-password">
+        <fieldset role="group">
+          <input type="password" name="password_baru" placeholder="Password baru" minlength="8" maxlength="128" required aria-label="Password baru untuk {{ p.username }}">
+          <button type="submit">Simpan</button>
+        </fieldset>
+      </form>
+    </details>
+    {% else %}
+    <small>Akun Anda</small>
+    {% endif %}
+  </td>
+</tr>

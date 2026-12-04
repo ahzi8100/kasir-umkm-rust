@@ -14,6 +14,8 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 
 use kasir_umkm::config::Config;
+use kasir_umkm::models::pengguna::Peran;
+use kasir_umkm::services::pengguna::{self, PenggunaBaru};
 use kasir_umkm::{AppState, buat_app};
 
 /// Konfigurasi untuk tes. `DATABASE_URL` tidak dipakai karena pool sudah
@@ -71,4 +73,77 @@ pub async fn kirim(app: &Router, request: Request<Body>) -> Respons {
 /// Request GET sederhana.
 pub fn get(uri: &str) -> Request<Body> {
     Request::builder().uri(uri).body(Body::empty()).unwrap()
+}
+
+/// Request GET dengan cookie sesi.
+pub fn get_dengan(uri: &str, cookie: &str) -> Request<Body> {
+    Request::builder()
+        .uri(uri)
+        .header("cookie", cookie)
+        .body(Body::empty())
+        .unwrap()
+}
+
+/// Request POST berisi form (`application/x-www-form-urlencoded`).
+pub fn post_form(uri: &str, body: &str, cookie: Option<&str>) -> Request<Body> {
+    let mut builder = Request::builder()
+        .method("POST")
+        .uri(uri)
+        .header("content-type", "application/x-www-form-urlencoded");
+    if let Some(cookie) = cookie {
+        builder = builder.header("cookie", cookie);
+    }
+    builder.body(Body::from(body.to_string())).unwrap()
+}
+
+/// Menandai request seolah dikirim oleh htmx.
+pub fn htmx(mut request: Request<Body>) -> Request<Body> {
+    request
+        .headers_mut()
+        .insert("hx-request", "true".parse().unwrap());
+    request
+}
+
+/// Password yang dipakai semua akun tes.
+pub const PASSWORD_TES: &str = "password-rahasia";
+
+/// Membuat akun dengan password `PASSWORD_TES`, mengembalikan id-nya.
+pub async fn buat_pengguna(db: &PgPool, username: &str, peran: Peran) -> i64 {
+    pengguna::buat(
+        db,
+        PenggunaBaru {
+            username: username.to_string(),
+            nama: format!("Nama {username}"),
+            password: PASSWORD_TES.to_string(),
+            peran,
+        },
+    )
+    .await
+    .unwrap()
+}
+
+/// Login lewat HTTP dan mengembalikan isi header `Cookie` (`sesi=...`).
+pub async fn login(app: &Router, username: &str) -> String {
+    let body = format!("username={username}&password={PASSWORD_TES}");
+    let respons = kirim(app, post_form("/login", &body, None)).await;
+    assert_eq!(
+        respons.status,
+        StatusCode::SEE_OTHER,
+        "login {username} gagal"
+    );
+    let set_cookie = respons.header("set-cookie").expect("tidak ada set-cookie");
+    // "sesi=abc...; HttpOnly; ..." -> "sesi=abc..."
+    set_cookie.split(';').next().unwrap().to_string()
+}
+
+/// Membuat akun lalu login, mengembalikan (id, cookie).
+pub async fn masuk_sebagai(
+    db: &PgPool,
+    app: &Router,
+    username: &str,
+    peran: Peran,
+) -> (i64, String) {
+    let id = buat_pengguna(db, username, peran).await;
+    let cookie = login(app, username).await;
+    (id, cookie)
 }

@@ -1,0 +1,13 @@
+{#- Macro form bersama. Dipakai dengan:
+    {% import "komponen/macros.html" as m %}
+    {% call m::field("Nama", "nama", form.nama, error.untuk("nama")) %}{% endcall %} -#}
+
+{% macro field(label, nama, nilai, error, jenis = "text") %}
+<label for="{{ nama }}">{{ label }}</label>
+{% if let Some(pesan) = error %}
+<input type="{{ jenis }}" id="{{ nama }}" name="{{ nama }}" value="{{ nilai }}" aria-invalid="true" aria-describedby="{{ nama }}-error">
+<small class="error-field" id="{{ nama }}-error">{{ pesan }}</small>
+{% else %}
+<input type="{{ jenis }}" id="{{ nama }}" name="{{ nama }}" value="{{ nilai }}">
+{% endif %}
+{% endmacro %}

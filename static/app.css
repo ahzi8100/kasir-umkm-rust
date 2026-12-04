@@ -74,3 +74,7 @@ td button, td [role="button"] { margin: 0; padding: 0.2rem 0.6rem; font-size: 0.
 @media print {
   body > header, nav, .tidak-dicetak, #notifikasi { display: none !important; }
 }
+
+/* Form satu kolom yang tidak terlalu lebar. */
+.form-sempit, .kartu-login { max-width: 32rem; }
+.kartu-login { margin: 2rem auto; }

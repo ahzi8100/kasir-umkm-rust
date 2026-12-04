@@ -1,7 +1,26 @@
-<header class="container">
+<header class="container tidak-dicetak">
   <nav>
     <ul>
       <li><a href="/" class="merek"><strong>Kasir UMKM</strong></a></li>
     </ul>
+    {% if let Some(p) = layout.pengguna %}
+    <ul>
+      {% if p.adalah_pemilik() %}
+      <li><a href="/dasbor" {% if layout.menu == "dasbor" %}aria-current="page"{% endif %}>Dasbor</a></li>
+      {% endif %}
+      <li><a href="/kasir" {% if layout.menu == "kasir" %}aria-current="page"{% endif %}>Kasir</a></li>
+      {% if p.adalah_pemilik() %}
+      <li><a href="/pengguna" {% if layout.menu == "pengguna" %}aria-current="page"{% endif %}>Pengguna</a></li>
+      {% endif %}
+    </ul>
+    <ul>
+      <li><a href="/akun/password" {% if layout.menu == "akun" %}aria-current="page"{% endif %} title="Ganti password">{{ p.nama }} ({{ p.peran }})</a></li>
+      <li>
+        <form method="post" action="/logout">
+          <button type="submit" class="secondary outline">Keluar</button>
+        </form>
+      </li>
+    </ul>
+    {% endif %}
   </nav>
 </header>
