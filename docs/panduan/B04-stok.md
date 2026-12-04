@@ -162,7 +162,8 @@ zona dengan jam musim panas satu jam lokal bisa tidak ada atau muncul dua kali.
        AND ($2::text IS NULL OR m.jenis = $2)
        AND ($3::timestamptz IS NULL OR m.dibuat_pada >= $3)
        AND ($4::timestamptz IS NULL OR m.dibuat_pada < $4)
-     ORDER BY m.dibuat_pada DESC, m.id DESC"
+     ORDER BY m.dibuat_pada DESC, m.id DESC
+     LIMIT $5 OFFSET $6"
 ```
 
 `FilterMutasi` menurunkan `Default`, jadi tes cukup menulis field yang dipakai:

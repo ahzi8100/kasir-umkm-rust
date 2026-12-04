@@ -211,7 +211,8 @@ JavaScript inline:
 ```rust
 // src/util/rupiah.rs
 pub fn format_rupiah(nilai: i64) -> String {
-    // `unsigned_abs()` dipakai karena `i64::MIN.abs()` akan overflow.
+    // `unsigned_abs()` dipakai karena `i64::MIN.abs()` akan overflow:
+    // nilai positif terbesar `i64` satu lebih kecil dari nilai negatif terkecilnya.
     let angka = nilai.unsigned_abs().to_string();
     let panjang = angka.len();
 

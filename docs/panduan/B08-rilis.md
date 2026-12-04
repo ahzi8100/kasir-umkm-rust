@@ -252,13 +252,22 @@ jobs:
       DATABASE_URL: postgres://kasir:kasir@localhost:5432/kasir
     steps:
       - uses: actions/checkout@v5
-      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Pasang Rust stable
+        uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+
       - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all -- --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tes
+        run: cargo test
 ```
 
 - **Service container** PostgreSQL 17 menyala di samping job, persis seperti

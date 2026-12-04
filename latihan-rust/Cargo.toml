@@ -1,0 +1,19 @@
+[package]
+name = "latihan-rust"
+version = "0.1.0"
+edition = "2024"
+description = "Latihan dasar Rust untuk panduan belajar Kasir UMKM"
+publish = false
+
+# Tabel workspace kosong: proyek ini berdiri sendiri, bukan bagian dari
+# aplikasi kasir di folder induknya.
+[workspace]
+
+[dependencies]
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["full"] }
+
+[features]
+# `cargo test --features solusi` menjalankan tes yang sama terhadap jawaban di
+# src/solusi/. Tanpa fitur ini, tes memeriksa jawaban Anda di src/latihan/.
+solusi = []

@@ -73,6 +73,12 @@ Langkah lengkap (VPS, DNS, backup, restore, pembaruan, log) ada di
 
 ## Panduan belajar
 
-Kode proyek ini juga bahan ajar Rust. Bab per tahap pembangunan ada di
-[`docs/panduan/`](docs/panduan/), dan setiap tahap punya tag git
-(`git checkout tahap-3`).
+Kode proyek ini juga bahan ajar Rust. Mulai dari
+[`docs/panduan/README.md`](docs/panduan/README.md):
+
+- **Bagian A** (A1–A12): dasar Rust dari nol, dengan latihan bertes otomatis di
+  [`latihan-rust/`](latihan-rust/) (`cd latihan-rust && cargo test a01`).
+- **Bagian B** (B1–B8): membangun ulang aplikasi ini tahap demi tahap. Setiap
+  tahap punya tag git (`git checkout tahap-3`).
+- **Bagian C** dan [glosarium](docs/panduan/glosarium.md): ide fitur berikutnya,
+  sumber belajar, dan daftar istilah.

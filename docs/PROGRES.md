@@ -550,7 +550,8 @@ di bawah) · tag `tahap-8`
   commit belum di-push. Push ke `origin` adalah aksi keluar yang menunggu
   persetujuan pemilik repositori. Sintaks YAML juga belum dicek dengan parser
   (tidak ada parser YAML di lingkungan pengembangan); `docker-compose.prod.yml`
-  sudah lolos `docker compose config`.
+  sudah lolos `docker compose config`. (Di Tahap 9, `ci.yml` sudah di-parse;
+  lihat entri Tahap 9.)
 - Belum diverifikasi: deploy ke VPS dan domain sungguhan (sertifikat Let's
   Encrypt). Yang sudah dites hanya Caddy dengan CA lokal untuk `localhost`.
 
@@ -573,3 +574,102 @@ di bawah) · tag `tahap-8`
 - Tanpa HSTS di Caddyfile: HSTS untuk `localhost` akan "menempel" di browser saat
   mencoba di laptop. Bisa ditambahkan di server.
 - `.gitignore` kini mengecualikan semua `.env.*` kecuali file contoh.
+
+## Tahap 9 — Panduan belajar
+
+**Status:** selesai, kecuali job CI yang belum pernah berjalan di GitHub (lihat
+di bawah) · tag `tahap-9`
+
+**Yang dibangun**
+
+- `latihan-rust/`: proyek Cargo terpisah dengan `[workspace]` kosong. Dependency
+  hanya `thiserror` 2.0.21 dan `tokio` 1.54.1 (fitur `full`). Fitur `solusi`
+  menyalakan `src/solusi/`. `Cargo.lock` ikut di-commit agar CI memakai versi
+  yang sama.
+  - `src/latihan/a01.rs`–`a12.rs`: 36 tes, 2–3 latihan per bab, fungsi berisi
+    `todo!()`. Modul tes memakai `#[cfg(not(feature = "solusi"))] use super::*;`
+    dan `#[cfg(feature = "solusi")] use crate::solusi::aNN::*;`, sehingga tes
+    yang sama menguji latihan atau jawaban.
+  - `src/solusi/a01.rs`–`a12.rs`: jawaban.
+  - `examples/a01_halo.rs`–`a12_tes.rs`: sumber semua cuplikan di bab A.
+- `docs/panduan/A01-persiapan.md`–`A12-tes.md`, dengan format bagian 13:
+  tujuan, konsep dengan contoh dari `latihan-rust/examples/`, "Di proyek kasir"
+  dengan rujukan file, latihan, dan ringkasan.
+- `docs/panduan/README.md` (daftar isi, prasyarat, urutan, dua cara mengikuti,
+  tag Git, database saat berpindah ke tag lama, proyek latihan, cara membaca
+  cuplikan), `C01-langkah-lanjut.md` (rangkuman, cara mengerjakan fitur baru,
+  ide dari bagian 14 dengan titik awal, sumber belajar resmi), dan
+  `glosarium.md` (sekitar 110 istilah dengan tautan ke bab).
+- Tinjauan B1–B8 dengan skrip yang membandingkan setiap baris cuplikan
+  berkomentar path dengan `git show tahap-N:path` (spasi dan koma penutup
+  diabaikan, baris berisi `...` dilewati). Perbaikan:
+  - B1: komentar `unsigned_abs()` disamakan dengan kode.
+  - B4: query riwayat mutasi kini menyertakan `LIMIT $5 OFFSET $6`.
+  - B5: `hitung_pembayaran` disalin ulang dari kode (cek diskon negatif dan
+    komentar non-tunai sebelumnya terlewat). Kerangka `bayar` ditandai
+    "garis besar". Pesan `assert_eq!` di tes balapan disamakan. Tiga cuplikan
+    HTML layar kasir diganti potongan persis dari `templates/kasir/layar.html`
+    dan `_keranjang.html` (sebelumnya disederhanakan tanpa atribut aksesibilitas).
+  - B6: komentar yang tidak ada di kode dipindah dari cuplikan `.bind` ke teks.
+  - B8: langkah CI ditulis dengan `name:` seperti di `ci.yml`.
+  - Semua bab B sudah menyebut tag-nya dan menautkan bab A yang relevan.
+- `.github/workflows/ci.yml`: job baru `latihan` (`working-directory:
+  latihan-rust`): `cargo build --examples` dan `cargo test --features solusi`,
+  dengan `rust-cache` `workspaces: latihan-rust`.
+- `README.md`: bagian panduan menautkan `docs/panduan/README.md`,
+  `latihan-rust/`, dan glosarium.
+
+**Cara mencoba**
+
+```bash
+cd latihan-rust
+cargo test a01                     # gagal: not yet implemented
+cargo test --features solusi       # 36 lulus
+cargo run --example a04_ownership
+cargo test --example a12_tes       # 4 lulus (tes di dalam contoh)
+```
+
+Lalu buka `docs/panduan/README.md` dan mulai dari A1.
+
+**Verifikasi**
+
+- Proyek utama: `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D
+  warnings`, dan `cargo test` lulus (142 tes).
+- `latihan-rust/`: `cargo fmt --all -- --check` bersih; `cargo build --examples`
+  tanpa peringatan; `cargo test --features solusi` 36 lulus; `cargo test` tanpa
+  fitur 35 gagal, semuanya `not yet implemented`, dan 1 lulus
+  (`pesan_error_dari_thiserror` di a06 menguji tipe error yang sudah
+  disediakan). `cargo test a04` hanya menjalankan tes bab A4. `cargo clippy
+  --all-targets -- -D warnings` bersih dengan dan tanpa fitur `solusi`.
+- Semua contoh dijalankan dan keluarannya sesuai komentar di bab.
+- Skrip cuplikan: 120 blok berkomentar path di bab A dan B cocok dengan sumbernya
+  (bab A terhadap `latihan-rust/`, bab B terhadap tag masing-masing). Cuplikan
+  tanpa path di bab B yang tidak ditemukan di tag hanya ada di bagian "Latihan
+  pengembangan" (petunjuk jawaban).
+- Pemeriksa tautan: 231 tautan relatif di `README.md`, `CLAUDE.md`, dan `docs/`
+  (termasuk anchor) menunjuk ke file yang ada. Semua file di tabel bagian 13 ada.
+- `ci.yml` di-parse dengan crate `yaml-rust2` (program sementara di `target/`,
+  tidak di-commit): dua job, `periksa` dan `latihan`, dengan langkah sesuai
+  harapan.
+- **Belum diverifikasi: kedua job CI di GitHub**, karena commit belum di-push.
+- Belum diverifikasi: langkah pemasangan Rust di A1 pada Windows, Linux, dan
+  macOS yang masih bersih. Semua perintah `cargo` selama pengerjaan dijalankan
+  di container Linux (lihat catatan lingkungan di atas).
+
+**Keputusan di luar dokumen**
+
+- `src/latihan/mod.rs` mematikan `unused_variables`, `unused_imports`, dan
+  `clippy::ptr_arg`, karena fungsi yang masih `todo!()` belum memakai
+  parameternya. Komentar modul mengajak pembaca menghapus ketiganya setelah
+  latihan selesai.
+- Beberapa contoh sengaja memakai pola yang ditegur clippy demi pengajaran
+  (`&String` di A4, perulangan `for` manual di A5 sebelum iterator diajarkan,
+  `push` berurutan dan `vec!` di A7). Pola itu dipertahankan dengan
+  `#[allow(clippy::...)]` dan komentar yang menyebut saran clippy-nya.
+- Cuplikan yang menunjukkan kerangka, bukan kode persis, diberi label
+  "garis besar" atau "diringkas" di komentar path-nya; `docs/panduan/README.md`
+  menjelaskan konvensi ini.
+- Job CI `latihan` tidak menjalankan clippy (bagian 12 hanya meminta build
+  contoh dan tes solusi), walaupun saat ini clippy bersih.
+- Skrip pemeriksa cuplikan dan tautan tidak di-commit; keduanya alat bantu
+  sekali pakai saat tinjauan.

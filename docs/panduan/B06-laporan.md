@@ -113,10 +113,11 @@ aturan "dibulatkan ke bawah".
      FROM transaksi
      WHERE status = 'selesai' AND dibuat_pada >= $1 AND dibuat_pada < $2
  ) ..."
-.bind(zona.name())   // "Asia/Jakarta"
+.bind(zona.name())
 ```
 
-`AT TIME ZONE 'Asia/Jakarta'` mengubah `TIMESTAMPTZ` menjadi jam dinding WIB,
+`zona.name()` menghasilkan teks `"Asia/Jakarta"`, jadi `AT TIME ZONE $3` bekerja
+seperti `AT TIME ZONE 'Asia/Jakarta'`: mengubah `TIMESTAMPTZ` menjadi jam dinding WIB,
 lalu `::date` mengambil tanggalnya. Transaksi 17.30 UTC tanggal 3 menjadi 00.30
 WIB tanggal 4.
 

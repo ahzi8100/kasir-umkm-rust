@@ -52,3 +52,32 @@ jobs:
 
       - name: Tes
         run: cargo test
+
+  # Proyek latihan panduan (docs/panduan, bagian A). Contoh harus bisa
+  # dikompilasi, dan semua tes harus lulus terhadap kunci jawaban. Tanpa fitur
+  # `solusi`, tes memang gagal karena latihan masih berisi todo!().
+  latihan:
+    name: latihan-rust
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: latihan-rust
+
+    env:
+      CARGO_TERM_COLOR: always
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Pasang Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: latihan-rust
+
+      - name: Contoh
+        run: cargo build --examples
+
+      - name: Tes terhadap solusi
+        run: cargo test --features solusi

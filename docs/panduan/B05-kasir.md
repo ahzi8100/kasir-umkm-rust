@@ -47,8 +47,13 @@ kemarin tetap memakai harga lama.
 ```rust
 // src/services/transaksi.rs
 pub fn hitung_pembayaran(subtotal: i64, input: &InputBayar) -> Result<Pembayaran, AppError> {
+    if input.diskon < 0 {
+        return Err(AppError::Validasi("Diskon tidak boleh negatif".to_string()));
+    }
     if input.diskon > subtotal {
-        return Err(AppError::Validasi("Diskon tidak boleh melebihi subtotal".to_string()));
+        return Err(AppError::Validasi(
+            "Diskon tidak boleh melebihi subtotal".to_string(),
+        ));
     }
     let total = subtotal
         .checked_sub(input.diskon)
@@ -56,9 +61,9 @@ pub fn hitung_pembayaran(subtotal: i64, input: &InputBayar) -> Result<Pembayaran
 
     let (dibayar, kembalian) = match input.metode_bayar {
         MetodeBayar::Tunai => {
-            let dibayar = input.dibayar.ok_or_else(|| {
-                AppError::Validasi("Isi jumlah uang yang dibayar".to_string())
-            })?;
+            let dibayar = input
+                .dibayar
+                .ok_or_else(|| AppError::Validasi("Isi jumlah uang yang dibayar".to_string()))?;
             if dibayar < total {
                 return Err(AppError::Validasi(format!(
                     "Uang dibayar kurang {}",
@@ -67,6 +72,7 @@ pub fn hitung_pembayaran(subtotal: i64, input: &InputBayar) -> Result<Pembayaran
             }
             (dibayar, dibayar - total)
         }
+        // Non-tunai: pelanggan membayar tepat sebesar total.
         MetodeBayar::Qris | MetodeBayar::Transfer | MetodeBayar::Debit => (total, 0),
     };
     // ...
@@ -86,7 +92,7 @@ ada metode baru, compiler memaksa kita memutuskan cara menghitungnya.
 Kerangkanya:
 
 ```rust
-// src/services/transaksi.rs
+// src/services/transaksi.rs (garis besar)
 pub async fn bayar(db: &PgPool, kasir_id: i64, input: &InputBayar,
                    sekarang: DateTime<Utc>, zona: Tz) -> Result<i64, AppError> {
     let mut tx = db.begin().await?;
@@ -178,10 +184,14 @@ gagal disisipkan karena bentrok primary key.
 Kotak cari punya dua perilaku:
 
 ```html
-<form id="form-scan" hx-post="/kasir/scan" hx-target="#hasil-cari" hx-swap="innerHTML">
-  <input type="search" id="kotak-cari" name="q"
+<!-- templates/kasir/layar.html -->
+<form id="form-scan" hx-post="/kasir/scan" hx-target="#hasil-cari" hx-swap="innerHTML" role="search">
+  <input type="search" id="kotak-cari" name="q" value="{{ q }}"
+         placeholder="Cari nama atau scan barcode (F2)" aria-label="Cari nama atau scan barcode"
+         autocomplete="off" autofocus
          hx-get="/kasir/cari" hx-trigger="input changed delay:300ms"
-         hx-target="#hasil-cari" hx-swap="innerHTML" hx-sync="closest form:drop">
+         hx-target="#hasil-cari" hx-swap="innerHTML" hx-sync="closest form:drop"
+         hx-indicator="#muat-cari">
 </form>
 ```
 
@@ -205,7 +215,9 @@ Ok((header, html).into_response())
 `HX-Trigger` memicu event `keranjang-berubah`, yang didengar panel ringkasan:
 
 ```html
-<div id="ringkasan" hx-post="/kasir/ringkasan" hx-include="#form-bayar"
+<!-- templates/kasir/layar.html -->
+<div id="ringkasan" aria-live="polite"
+     hx-post="/kasir/ringkasan" hx-include="#form-bayar" hx-swap="innerHTML"
      hx-trigger="load, keranjang-berubah from:body, input delay:300ms from:#form-bayar"></div>
 ```
 
@@ -235,12 +247,20 @@ saat keranjang berubah lagi.
 ### 8. Satu form, tiga tombol
 
 ```html
-<form class="keranjang-item" hx-post="/kasir/keranjang/{{ b.item.produk_id }}"
-      hx-target="#keranjang" hx-swap="outerHTML">
-  <button type="submit" name="jumlah" value="{{ b.item.jumlah - 1 }}">−</button>
-  <output>{{ b.item.jumlah }}</output>
-  <button type="submit" name="jumlah" value="{{ b.item.jumlah + 1 }}">+</button>
-  <button type="submit" name="jumlah" value="0">×</button>
+<!-- templates/kasir/_keranjang.html -->
+<form class="keranjang-item" hx-post="/kasir/keranjang/{{ b.item.produk_id }}" hx-target="#keranjang" hx-swap="outerHTML">
+  <span class="nama">
+    {{ b.item.nama }} <small>@ {{ b.item.harga_jual|rupiah }}</small>
+    {% if !b.item.aktif %}<span class="badge badge-nonaktif">nonaktif</span>{% endif %}
+    {% if b.item.jumlah > b.item.stok %}<span class="badge badge-menipis">stok tersisa {{ b.item.stok }}</span>{% endif %}
+  </span>
+  <fieldset role="group">
+    <button type="submit" class="secondary" name="jumlah" value="{{ b.item.jumlah - 1 }}" aria-label="Kurangi {{ b.item.nama }}">−</button>
+    <output>{{ b.item.jumlah }}</output>
+    <button type="submit" class="secondary" name="jumlah" value="{{ b.item.jumlah + 1 }}" aria-label="Tambah {{ b.item.nama }}">+</button>
+  </fieldset>
+  <span class="angka">{{ b.subtotal|rupiah }}</span>
+  <button type="submit" class="secondary outline" name="jumlah" value="0" aria-label="Hapus {{ b.item.nama }}">×</button>
 </form>
 ```
 
@@ -262,7 +282,7 @@ let (a, b) = tokio::join!(
     transaksi::bayar(&db, kasir2, &input, waktu_tes(), Jakarta),
 );
 let berhasil = [a.is_ok(), b.is_ok()].iter().filter(|ok| **ok).count();
-assert_eq!(berhasil, 1);
+assert_eq!(berhasil, 1, "a={a:?} b={b:?}");
 ```
 
 `tokio::join!` menjalankan kedua future bersamaan di satu task. Saat future
