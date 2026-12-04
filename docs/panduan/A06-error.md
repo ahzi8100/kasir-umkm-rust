@@ -30,7 +30,12 @@ fn baca_jumlah(teks: &str) -> Result<i32, ErrorKasir> {
 ```
 
 `parse` mengembalikan `Result` dengan error bawaan pustaka standar. `map_err`
-mengganti error itu dengan error milik kita.
+mengganti error itu dengan error milik kita. Argumennya sebuah closure (bab
+[A5](A05-struct-dan-enum.md)): `|_| ...` menerima error lama, mengabaikannya
+(`_`), lalu menghasilkan error baru.
+
+`parse::<i32>()` memakai *turbofish* `::<i32>` untuk menyebut tipe hasil yang
+diinginkan, karena `parse` bisa menghasilkan banyak tipe angka.
 
 Karena tanda tangan fungsi menyebut `Result`, pemanggil langsung tahu fungsi ini
 bisa gagal, dan compiler memperingatkan jika hasilnya diabaikan.
@@ -77,24 +82,31 @@ for ErrorKita`. Di `thiserror`, atribut `#[from]` menuliskannya untuk Anda.
 
 ```rust
 // latihan-rust/examples/a06_error.rs
+fn main() {
     for isian in ["2", "dua", "10"] {
         match tambah_ke_keranjang("Teh botol", 5, isian) {
             Ok(jumlah) => println!("{isian:>4}: masuk keranjang {jumlah}"),
             Err(error) => println!("{isian:>4}: gagal, {error}"),
         }
     }
+    // ...
+}
 ```
 
 ## Mengapa menghindari `unwrap()`
 
 ```rust
 // latihan-rust/examples/a06_error.rs
+fn main() {
+    // ...
     // unwrap() mengambil nilai Ok, tetapi panic (program berhenti) jika Err.
     // Aman di sini karena "7" pasti angka; di kode aplikasi, hindari.
     let tujuh: i32 = "7".parse().unwrap();
 
     // Cara aman tanpa panic: unwrap_or memberi nilai cadangan.
     let nol: i32 = "abc".parse().unwrap_or(0);
+    // ...
+}
 ```
 
 `unwrap()` (dan `expect("pesan")`) berkata: "saya yakin ini tidak gagal; jika
@@ -113,11 +125,15 @@ rapi.
 
 ```rust
 // latihan-rust/examples/a06_error.rs
+fn main() {
+    // ...
     // panic! untuk keadaan yang seharusnya mustahil (bug), bukan untuk input salah.
     let diskon = 10;
     if diskon > 100 {
         panic!("diskon lebih dari 100% tidak mungkin: {diskon}");
     }
+    // ...
+}
 ```
 
 Pembagian tugasnya:
@@ -163,3 +179,50 @@ sudah disediakan.
 - Buat tipe error sendiri berupa enum; `thiserror` menulis pesan dan konversinya.
 - Hindari `unwrap()` di kode aplikasi; wajar di tes dan startup.
 - `panic!` untuk bug, `Result` untuk kegagalan yang wajar.
+
+## Cek pemahaman
+
+1. Apa bedanya `Option<T>` dan `Result<T, E>`? Kapan memakai masing-masing?
+
+<details>
+<summary>Jawaban</summary>
+
+Keduanya menyatakan "mungkin tidak ada hasil". `Option` hanya berkata ada (`Some`) atau tidak ada (`None`), cocok untuk pencarian. `Result` membawa keterangan mengapa gagal (`Err(e)`), cocok untuk operasi yang bisa gagal karena berbagai sebab, seperti membaca input atau query database.
+
+</details>
+
+2. Apa yang dilakukan `?` di baris `let jumlah = baca_jumlah(isian)?;`?
+
+<details>
+<summary>Jawaban</summary>
+
+Jika `baca_jumlah` mengembalikan `Ok(n)`, `jumlah` berisi `n` dan fungsi lanjut. Jika `Err(e)`, fungsi saat ini langsung berhenti dan mengembalikan `Err(e)` ke pemanggilnya. `?` hanya bisa dipakai di fungsi yang juga mengembalikan `Result` (atau `Option`).
+
+</details>
+
+3. Mengapa handler web sebaiknya tidak memakai `.unwrap()` pada hasil query database?
+
+<details>
+<summary>Jawaban</summary>
+
+Jika query gagal, misalnya database sedang mati, `unwrap()` membuat panic. Request itu berakhir tanpa pesan yang jelas. Dengan `?`, error diteruskan sebagai `AppError` dan ditampilkan sebagai halaman error yang rapi.
+
+</details>
+
+4. Pengguna mengetik "dua" di kolom jumlah. Pakai `panic!` atau `Result`?
+
+<details>
+<summary>Jawaban</summary>
+
+`Result`. Input salah adalah kegagalan yang wajar terjadi, bukan bug. `panic!` hanya untuk keadaan yang seharusnya mustahil jika kodenya benar.
+
+</details>
+
+5. Apa guna atribut `#[from]` pada varian `Database(#[from] sqlx::Error)`?
+
+<details>
+<summary>Jawaban</summary>
+
+`thiserror` menulis `impl From<sqlx::Error> for AppError`. Dengan itu, `?` pada query sqlx otomatis mengubah `sqlx::Error` menjadi `AppError::Database`, tanpa `map_err`.
+
+</details>

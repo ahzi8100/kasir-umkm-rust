@@ -18,7 +18,12 @@ Teknologinya Rust, axum, Askama, htmx, PostgreSQL, dan sqlx.
   tanpa memasangnya langsung.
 - **Pengalaman pemrograman dasar** dalam bahasa apa pun: variabel, fungsi,
   perulangan. Pengalaman Rust tidak diperlukan.
-- **Dasar HTML dan SQL** sangat membantu di Bagian B, tetapi tidak wajib di awal.
+- **Dasar HTML dan SQL** membantu, tetapi tidak wajib. Bab
+  [A13](A13-dasar-web.md) menjelaskan dasar web dan SQL yang dibutuhkan
+  Bagian B.
+- **Terminal bash.** Di Windows, pakai Git Bash (terpasang bersama Git for
+  Windows). Alasannya dijelaskan di bagian "Sebelum mulai" bab
+  [B1](B01-fondasi.md).
 
 Rust dan editor dipasang di bab [A1](A01-persiapan.md).
 
@@ -26,23 +31,27 @@ Rust dan editor dipasang di bab [A1](A01-persiapan.md).
 
 ### Bagian A: dasar Rust
 
-Setiap bab pendek, dengan contoh yang bisa dijalankan dan 2–3 latihan bertes
-otomatis.
+Setiap bab pendek, dengan contoh yang bisa dijalankan, 2–3 latihan bertes
+otomatis, dan 4–7 soal "cek pemahaman" beserta jawabannya di akhir bab.
 
 | Bab | Isi |
 | --- | --- |
 | [A1 — Persiapan](A01-persiapan.md) | rustup, cargo, VS Code, membaca pesan error |
 | [A2 — Variabel dan tipe](A02-variabel-dan-tipe.md) | `let`, `mut`, tipe angka, overflow, mengapa uang bukan `f64` |
 | [A3 — Fungsi dan alur](A03-fungsi-dan-alur.md) | fungsi, ekspresi, `if`, perulangan, `match` |
-| [A4 — Ownership](A04-ownership.md) | move, `clone`, borrowing, `String` dan `&str` |
+| [A4 — Ownership](A04-ownership.md) | stack dan heap, move, `clone`, borrowing, `String` dan `&str`, membaca error ownership |
 | [A5 — Struct dan enum](A05-struct-dan-enum.md) | struct, method, enum yang membawa data, `Option` |
 | [A6 — Error](A06-error.md) | `Result`, operator `?`, `thiserror`, mengapa menghindari `unwrap` |
 | [A7 — Koleksi dan iterator](A07-koleksi-dan-iterator.md) | `Vec`, `HashMap`, closure, `map`/`filter`/`sum` |
-| [A8 — Trait dan generic](A08-trait-dan-generic.md) | trait, `impl Trait`, `derive`, `Display`, generic |
+| [A8 — Trait dan generic](A08-trait-dan-generic.md) | trait, `impl Trait`, `derive`, `Display`, generic, trait bound, `where` |
 | [A9 — Modul dan crate](A09-modul-dan-crate.md) | `mod`, `pub`, `use`, `Cargo.toml`, crates.io |
 | [A10 — Lifetime](A10-lifetime.md) | alasan lifetime ada, `<'a>`, `'static` |
-| [A11 — Async dan konkurensi](A11-async-dan-konkurensi.md) | `async`/`await`, tokio, `spawn`, `Arc`, `Mutex` |
+| [A11 — Async dan konkurensi](A11-async-dan-konkurensi.md) | `async`/`await`, tokio, `spawn`, `async move`, `Send`, `Arc`, `Mutex` |
 | [A12 — Tes](A12-tes.md) | `#[test]`, `assert_eq!`, tes integrasi, tes berbasis tabel |
+| [A13 — Dasar web dan database](A13-dasar-web.md) | HTTP, form, cookie dan sesi, htmx, SQL, transaksi database, migrasi |
+
+A13 tidak membahas Rust dan tidak punya latihan di `latihan-rust/`. Lewati jika
+Anda sudah terbiasa membuat aplikasi web.
 
 ### Bagian B: membangun aplikasi kasir
 
@@ -67,8 +76,8 @@ Satu bab untuk setiap tahap pembangunan, masing-masing dengan tag Git.
 
 ## Urutan yang disarankan
 
-1. Kerjakan **A1 sampai A12** berurutan, termasuk latihannya. Setiap bab bisa
-   selesai dalam satu sampai dua jam.
+1. Kerjakan **A1 sampai A13** berurutan, termasuk latihan dan cek pemahamannya.
+   Setiap bab bisa selesai dalam satu sampai dua jam.
 2. Lanjutkan **B1 sampai B8**. Setiap bab B diawali tabel "Konsep Rust yang
    dipakai" yang menautkan kembali ke bab A. Buka lagi bab A itu jika ada yang
    lupa.
@@ -82,18 +91,31 @@ Jika Anda sudah pernah menulis Rust, Bagian A boleh dibaca sekilas saja.
 lalu baca bab B sambil membuka file yang dirujuk. Cara ini lebih cepat dan cocok
 untuk memahami arsitektur.
 
-**Cara 2: membangun ulang.** Buat folder kosong, lalu ikuti bagian "Langkah
-membangun ulang" di setiap bab B. Setelah selesai, bandingkan hasil Anda dengan
-tag. Cara ini lebih lama, tetapi paling banyak mengajarkan, karena Anda akan
-bertemu sendiri dengan error compiler yang dibahas di bagian "Kesalahan umum".
+**Cara 2: membangun sendiri dari folder kosong.** Setiap bab B berisi
+"Langkah 1", "Langkah 2", dan seterusnya. Setiap langkah menyebut file yang
+dibuat atau diubah beserta isi lengkapnya, menjelaskan bagian yang penting, lalu
+memberi perintah pemeriksaan (`cargo check`, `cargo test`, atau `cargo run`)
+dengan hasil yang diharapkan, termasuk jumlah tes yang lolos. Di akhir bab,
+folder Anda dibandingkan dengan tag tahap itu dan harus sama persis.
 
-Keduanya boleh dicampur: bangun ulang tahap yang paling menarik, baca saja tahap
-lainnya.
+Seluruh langkah B1 sampai B8 sudah diuji dengan menjalankannya ulang secara
+otomatis dari folder kosong: setiap pemeriksaan lolos tanpa peringatan, dan hasil
+akhir setiap bab identik dengan tag-nya. Mulailah dari bagian "Sebelum mulai" di
+[B1](B01-fondasi.md).
+
+Cara 2 lebih lama, tetapi paling banyak mengajarkan, karena Anda akan bertemu
+sendiri dengan error compiler yang dibahas di bagian "Kesalahan umum".
+
+Keduanya boleh dicampur. Untuk membangun hanya satu tahap, misalnya B5, mulai
+dari salinan tag `tahap-4` dengan petunjuk "Cara 2" di [B2](B02-login.md), lalu
+ikuti langkah-langkah B5.
 
 ## Memakai tag Git
 
 Setiap tahap ditandai tag `tahap-1` sampai `tahap-9`. `tahap-0` berisi dokumen
-perancangan saja, dan `tahap-9` adalah keadaan akhir lengkap dengan panduan ini.
+perancangan saja, dan `tahap-9` adalah keadaan akhir proyek dengan panduan versi
+pertama. Panduan versi terbaru (yang sedang Anda baca) ada di cabang `main`;
+kode aplikasinya sama dengan `tahap-9`.
 
 ```bash
 git tag                          # daftar semua tag
@@ -167,6 +189,13 @@ lulus. Lihat `src/solusi/` hanya setelah mencoba sendiri.
 - Baris pertama setiap cuplikan menyebut path file-nya, misalnya
   `// src/services/stok.rs`. Cuplikan Bagian B diambil dari kode asli pada tag
   tahap itu; cuplikan Bagian A diambil dari `latihan-rust/examples/`.
+- Di langkah-langkah Bagian B, file baru ditampilkan lengkap. Perubahan pada file
+  yang sudah ada ditampilkan sebagai *diff* (baris `+` ditambahkan, baris `-`
+  dihapus), diikuti isi lengkap file itu di blok "Isi lengkap ..." yang bisa
+  dibuka.
+- Cuplikan Bagian A yang memuat `fn main() {` dengan `// ...` di dalamnya
+  menunjukkan bahwa baris-baris itu berada di dalam fungsi `main` pada file
+  contohnya.
 - `// ...` menandai bagian yang dilewati agar cuplikan tetap pendek.
 - Cuplikan bertanda *garis besar* atau *diringkas* menunjukkan kerangka, bukan
   kode lengkap. Buka file aslinya untuk detailnya.

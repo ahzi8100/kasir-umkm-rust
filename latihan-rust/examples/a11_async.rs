@@ -1,4 +1,5 @@
-//! Contoh bab A11: async/await, tokio, spawn, spawn_blocking, Arc, dan Mutex.
+//! Contoh bab A11: async/await, tokio, spawn, async move, Send,
+//! spawn_blocking, Arc, dan Mutex.
 //! Jalankan: cargo run --example a11_async
 
 use std::sync::{Arc, Mutex};
@@ -56,4 +57,22 @@ async fn main() {
         println!("kasir {kasir} selesai");
     }
     println!("total terjual: {}", terjual.lock().unwrap());
+
+    // MutexGuard tidak boleh dibawa melewati .await, karena bukan Send.
+    // Ambil kunci di dalam blok sendiri: kunci dilepas di akhir blok,
+    // baru kemudian .await.
+    let catatan = Arc::new(Mutex::new(Vec::new()));
+    let pencatat = {
+        let catatan = Arc::clone(&catatan);
+        tokio::spawn(async move {
+            {
+                let mut isi = catatan.lock().unwrap();
+                isi.push("mulai");
+            } // kunci dilepas di sini
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            catatan.lock().unwrap().push("selesai");
+        })
+    };
+    pencatat.await.unwrap();
+    println!("catatan: {:?}", catatan.lock().unwrap());
 }

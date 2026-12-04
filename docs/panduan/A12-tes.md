@@ -175,3 +175,50 @@ Di `latihan-rust/src/latihan/a12.rs`, lalu `cargo test a12`:
 - `cargo test nama` menjalankan sebagian tes; tes berjalan paralel.
 - Tes berbasis tabel memisahkan data kasus dari logika pemeriksaan.
 - Tes yang baik tidak bergantung pada jam sistem atau tes lain.
+
+## Cek pemahaman
+
+1. Apa bedanya tes unit dan tes integrasi di proyek kasir?
+
+<details>
+<summary>Jawaban</summary>
+
+Tes unit berada di modul `#[cfg(test)] mod tests` di file yang sama dengan kodenya, dan bisa menguji fungsi privat. Tes integrasi berada di folder `tests/` dan memakai crate seperti pengguna luar: lewat router dan database sungguhan.
+
+</details>
+
+2. Mengapa `assert_eq!(a, b)` lebih disukai daripada `assert!(a == b)`?
+
+<details>
+<summary>Jawaban</summary>
+
+Saat gagal, `assert_eq!` menampilkan kedua nilai (`left` dan `right`), sehingga langsung terlihat bedanya. `assert!` hanya berkata kondisinya salah.
+
+</details>
+
+3. Bagaimana menjalankan hanya tes yang namanya mengandung `rupiah`?
+
+<details>
+<summary>Jawaban</summary>
+
+`cargo test rupiah`. Argumen itu menyaring tes berdasarkan nama.
+
+</details>
+
+4. Mengapa fungsi yang butuh waktu "sekarang" menerima `sekarang` sebagai parameter, bukan memanggil `Utc::now()` di dalamnya?
+
+<details>
+<summary>Jawaban</summary>
+
+Agar tesnya bisa memberi waktu tetap, misalnya pukul 00.30 WIB atau akhir bulan. Hasil tes jadi sama setiap kali dijalankan, tidak bergantung pada jam saat tes berjalan.
+
+</details>
+
+5. Tes Anda selalu lolos. Bagaimana memastikan tes itu benar-benar memeriksa sesuatu?
+
+<details>
+<summary>Jawaban</summary>
+
+Rusak kodenya dengan sengaja, misalnya ubah `<=` menjadi `<`, lalu jalankan tesnya. Jika tes tetap lolos, tes itu tidak memeriksa apa yang Anda kira.
+
+</details>

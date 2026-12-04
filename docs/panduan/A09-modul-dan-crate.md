@@ -149,3 +149,50 @@ Di `latihan-rust/src/latihan/a09.rs`, lalu `cargo test a09`:
 - Satu modul biasanya satu file; `mod nama;` menunjuk ke `nama.rs`.
 - Crate dari crates.io ditambahkan dengan `cargo add`; dokumentasinya di docs.rs.
 - `features` menyalakan bagian opsional; `Cargo.lock` mengunci versi.
+
+## Cek pemahaman
+
+1. Di dalam `mod uang`, fungsi `pisah_ribuan` tidak diberi `pub`. Bisakah `main` memanggilnya?
+
+<details>
+<summary>Jawaban</summary>
+
+Tidak. Semua isi modul bawaannya privat; hanya kode di dalam modul `uang` (dan modul anaknya) yang bisa memanggil `pisah_ribuan`. `main` hanya bisa memanggil `uang::format_rupiah`, yang diberi `pub`.
+
+</details>
+
+2. Apa arti `crate::`, `super::`, dan `self::` di awal path?
+
+<details>
+<summary>Jawaban</summary>
+
+`crate::` mulai dari akar crate (`lib.rs` atau `main.rs`), `super::` dari modul induk, dan `self::` dari modul saat ini. Contohnya `use crate::error::AppError;` dipakai dari modul mana pun di proyek kasir.
+
+</details>
+
+3. Di `src/lib.rs` tertulis `pub mod services;`. File mana yang dicari compiler?
+
+<details>
+<summary>Jawaban</summary>
+
+`src/services.rs` atau `src/services/mod.rs`. Proyek kasir memakai bentuk kedua, karena modul `services` punya banyak submodul di folder yang sama.
+
+</details>
+
+4. Apa bedanya `Cargo.toml` dan `Cargo.lock`, dan mana yang di-commit?
+
+<details>
+<summary>Jawaban</summary>
+
+`Cargo.toml` berisi dependency dan rentang versi yang Anda tulis. `Cargo.lock` mencatat versi persis yang dipakai, ditulis otomatis oleh cargo. Untuk aplikasi seperti proyek kasir, keduanya di-commit, agar semua orang dan server memakai versi yang sama.
+
+</details>
+
+5. Apa guna `features` pada `sqlx = { version = "...", features = ["postgres", ...] }`?
+
+<details>
+<summary>Jawaban</summary>
+
+Menyalakan bagian opsional sebuah crate. sqlx mendukung banyak database; dengan feature `postgres`, hanya dukungan PostgreSQL yang dikompilasi, sehingga kompilasi lebih cepat dan program lebih kecil.
+
+</details>

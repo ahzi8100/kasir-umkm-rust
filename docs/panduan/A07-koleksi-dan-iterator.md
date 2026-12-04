@@ -12,6 +12,7 @@ Contoh: `latihan-rust/examples/a07_iterator.rs`
 
 ```rust
 // latihan-rust/examples/a07_iterator.rs
+fn main() {
     // Vec: daftar yang bisa bertambah.
     let mut harga: Vec<i64> = Vec::new();
     harga.push(3_500);
@@ -21,6 +22,8 @@ Contoh: `latihan-rust/examples/a07_iterator.rs`
 
     // Makro vec! untuk isi awal.
     let stok = vec![("Teh", 12), ("Gula", 2), ("Kopi", 5)];
+    // ...
+}
 ```
 
 - `Vec<T>` seperti array (bab [A2](A02-variabel-dan-tipe.md)), tetapi bisa
@@ -34,10 +37,14 @@ Contoh: `latihan-rust/examples/a07_iterator.rs`
 
 ```rust
 // latihan-rust/examples/a07_iterator.rs
+fn main() {
+    // ...
     // Closure: fungsi tanpa nama yang bisa memakai variabel di sekitarnya.
     let batas = 5;
     let menipis = |s: i32| s <= batas;
     println!("2 menipis? {}", menipis(2));
+    // ...
+}
 ```
 
 `|parameter| ekspresi` adalah closure. Bedanya dengan fungsi biasa: closure bisa
@@ -45,10 +52,26 @@ Contoh: `latihan-rust/examples/a07_iterator.rs`
 sering bisa ditebak compiler, jadi `|s| s <= batas` juga sah jika konteksnya
 jelas.
 
+Bentuk lain yang akan sering Anda temui:
+
+- `|_| ...`: ada satu parameter, tetapi nilainya diabaikan. Contohnya
+  `.map_err(|_| ...)` di bab [A6](A06-error.md).
+- `|| ...`: tanpa parameter sama sekali, misalnya `.with_context(|| ...)`.
+- Isi yang lebih dari satu ekspresi ditulis dalam blok:
+  `|h| { let pajak = h * 11 / 100; h + pajak }`.
+- `move |...| ...`: biasanya closure hanya *meminjam* variabel yang
+  ditangkapnya. Dengan `move`, nilainya dipindahkan ke dalam closure (bab
+  [A4](A04-ownership.md)), sehingga closure menjadi pemiliknya. Ini diperlukan
+  jika closure dipakai lebih lama dari variabel aslinya, misalnya dijalankan di
+  thread lain dengan `std::thread::spawn(move || ...)`. `async move` di bab
+  [A11](A11-async-dan-konkurensi.md) memakai gagasan yang sama.
+
 ## Iterator
 
 ```rust
 // latihan-rust/examples/a07_iterator.rs
+fn main() {
+    // ...
     let total: i64 = harga.iter().sum();
     let dengan_pajak: Vec<i64> = harga.iter().map(|h| h + h * 11 / 100).collect();
     let nama_menipis: Vec<&str> = stok
@@ -56,6 +79,8 @@ jelas.
         .filter(|(_, s)| menipis(*s))
         .map(|(nama, _)| *nama)
         .collect();
+    // ...
+}
 ```
 
 Bacalah dari atas ke bawah seperti resep:
@@ -86,11 +111,15 @@ rangkaian panjang tetap efisien; tidak ada `Vec` sementara di antara langkahnya.
 
 ```rust
 // latihan-rust/examples/a07_iterator.rs
+fn main() {
+    // ...
     let mut omzet: HashMap<&str, i64> = HashMap::new();
     for (metode, nilai) in [("tunai", 20_000), ("qris", 14_000), ("tunai", 15_000)] {
         *omzet.entry(metode).or_insert(0) += nilai;
     }
     println!("omzet tunai: {:?}", omzet.get("tunai"));
+    // ...
+}
 ```
 
 - `HashMap<K, V>` menyimpan pasangan kunci → nilai. Urutannya tidak tentu; jika
@@ -130,3 +159,60 @@ Di `latihan-rust/src/latihan/a07.rs`, lalu `cargo test a07`:
 - Iterator: `iter` → `filter`/`map` → `sum`/`collect`; malas sampai diminta hasil.
 - `HashMap` untuk kunci → nilai; `entry(...).or_insert(...)` untuk menghitung.
 - `BTreeMap` jika urutan kunci penting.
+
+## Cek pemahaman
+
+1. Mengapa parameter fungsi lebih baik ditulis `&[i64]` daripada `&Vec<i64>`?
+
+<details>
+<summary>Jawaban</summary>
+
+`&[i64]` (slice) menerima pinjaman `Vec`, array, maupun potongan keduanya. `&Vec<i64>` hanya menerima `Vec`. Ini mirip alasan memakai `&str` alih-alih `&String`.
+
+</details>
+
+2. Apa bedanya `harga[9]` dan `harga.get(9)` jika `harga` hanya berisi 3 elemen?
+
+<details>
+<summary>Jawaban</summary>
+
+`harga[9]` membuat panic karena indeks di luar batas. `harga.get(9)` mengembalikan `None`, sehingga bisa ditangani dengan aman.
+
+</details>
+
+3. Apa hasil kode ini?
+
+   ```rust
+   let hasil: Vec<i64> = [1, 2, 3, 4].iter().filter(|x| **x % 2 == 0).map(|x| x * 10).collect();
+   ```
+
+<details>
+<summary>Jawaban</summary>
+
+`[20, 40]`. `filter` menyisakan angka genap (2 dan 4), `map` mengalikannya dengan 10, dan `collect` mengumpulkan hasilnya ke dalam `Vec`.
+
+</details>
+
+4. Mengapa `harga.iter().map(|h| h * 2);` tanpa `collect` atau `sum` tidak melakukan apa-apa?
+
+<details>
+<summary>Jawaban</summary>
+
+Iterator bersifat malas (*lazy*): `map` hanya menyiapkan langkahnya. Perhitungan baru berjalan saat ada yang meminta hasil, misalnya `collect`, `sum`, atau perulangan `for`. Compiler memberi peringatan jika iterator seperti ini tidak dipakai.
+
+</details>
+
+5. Bagaimana menghitung omzet per metode bayar dengan `HashMap` dalam satu perulangan?
+
+<details>
+<summary>Jawaban</summary>
+
+Pakai `entry`:
+
+```rust
+*omzet.entry(metode).or_insert(0) += nilai;
+```
+
+`entry(...).or_insert(0)` mengambil nilai milik kunci itu, atau membuat `0` jika kuncinya belum ada, lalu nilainya ditambah.
+
+</details>

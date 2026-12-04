@@ -59,9 +59,12 @@ impl ItemKeranjang {
 
 ```rust
 // latihan-rust/examples/a05_struct_enum.rs
+fn main() {
     let mut teh = ItemKeranjang::baru("Teh botol", 5_000);
     teh.tambah(2);
     println!("subtotal {}: {}", teh.nama, teh.subtotal());
+    // ...
+}
 ```
 
 ## Enum yang membawa data
@@ -98,9 +101,13 @@ menanganinya.
 
 ```rust
 // latihan-rust/examples/a05_struct_enum.rs
+fn main() {
+    // ...
     if let Metode::Transfer(bank) = &transfer {
         println!("transfer lewat {bank}");
     }
+    // ...
+}
 ```
 
 ## `Option`: pengganti null
@@ -130,6 +137,8 @@ fn cari<'a>(daftar: &'a [ItemKeranjang], nama: &str) -> Option<&'a ItemKeranjang
     None
 }
 
+fn main() {
+    // ...
     // match pada Option.
     match cari(&daftar, "Roti") {
         Some(item) => println!("ketemu, harga {}", item.harga),
@@ -138,10 +147,19 @@ fn cari<'a>(daftar: &'a [ItemKeranjang], nama: &str) -> Option<&'a ItemKeranjang
 
     // Method bawaan Option.
     let harga_kopi = cari(&daftar, "Kopi").map(|i| i.harga).unwrap_or(0);
+    // ...
+}
 ```
 
 (`'a` di tanda tangan `cari` adalah lifetime; abaikan dulu, dibahas di bab
 [A10](A10-lifetime.md).)
+
+`|i| i.harga` di baris terakhir adalah **closure**: fungsi kecil tanpa nama yang
+ditulis langsung di tempat pemakaiannya. Parameternya di antara dua garis tegak
+`| |`, lalu isinya. Jadi `|i| i.harga` sama dengan fungsi "terima `i`, kembalikan
+`i.harga`". `.map(|i| i.harga)` berarti "jika ada item, ambil harganya; jika
+`None`, tetap `None`". Closure dibahas lebih lengkap di bab
+[A7](A07-koleksi-dan-iterator.md); untuk sekarang cukup bisa membacanya.
 
 Keuntungannya: `Option<&ItemKeranjang>` dan `&ItemKeranjang` adalah tipe berbeda.
 Anda tidak bisa memakai hasil `cari` seolah pasti ada; compiler memaksa
@@ -185,3 +203,50 @@ Di `latihan-rust/src/latihan/a05.rs`, lalu `cargo test a05`:
 - Enum menyatakan "salah satu dari"; setiap varian boleh membawa data berbeda.
 - `match` atas enum harus menangani semua varian; `if let` untuk satu varian.
 - `Option<T>` menggantikan null, dan compiler memaksa menangani `None`.
+
+## Cek pemahaman
+
+1. Kapan method memakai `&self`, `&mut self`, atau tanpa `self` sama sekali? Beri contoh dari `ItemKeranjang`.
+
+<details>
+<summary>Jawaban</summary>
+
+`&self` untuk method yang hanya membaca (`subtotal`), `&mut self` untuk yang mengubah (`tambah`), dan tanpa `self` untuk fungsi terkait yang dipanggil lewat nama tipe, biasanya konstruktor (`ItemKeranjang::baru`).
+
+</details>
+
+2. Mengapa `Metode::Tunai { dibayar: i64 }` lebih aman daripada struct dengan field `metode: String` dan `dibayar: i64`?
+
+<details>
+<summary>Jawaban</summary>
+
+Dengan enum, hanya varian `Tunai` yang punya `dibayar`. Tidak mungkin menulis pembayaran QRIS yang membawa uang tunai, atau salah ketik nama metode, karena tipenya tidak mengizinkan.
+
+</details>
+
+3. Anda menambah varian `Debit` ke enum `Metode`. Apa yang dilakukan compiler?
+
+<details>
+<summary>Jawaban</summary>
+
+Compiler menunjuk setiap `match` atas `Metode` yang belum menangani `Debit`, sehingga tidak ada tempat yang terlewat.
+
+</details>
+
+4. Apa hasil `cari(&daftar, "Kopi").map(|i| i.harga).unwrap_or(0)` jika `Kopi` tidak ada di daftar?
+
+<details>
+<summary>Jawaban</summary>
+
+`0`. `cari` mengembalikan `None`, `.map(...)` meneruskan `None` tanpa menjalankan closure-nya, dan `unwrap_or(0)` mengganti `None` dengan `0`.
+
+</details>
+
+5. Kolom `barcode` di database boleh `NULL`. Tipe apa yang dipakai field-nya di struct Rust?
+
+<details>
+<summary>Jawaban</summary>
+
+`Option<String>`: `Some(teks)` jika ada barcode, `None` jika kolomnya `NULL`.
+
+</details>

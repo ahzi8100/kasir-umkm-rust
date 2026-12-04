@@ -39,6 +39,7 @@ supaya compiler bisa memeriksa pemanggilnya:
 
 ```rust
 // latihan-rust/examples/a10_lifetime.rs
+fn main() {
     let a = String::from("Teh botol");
     let hasil;
     {
@@ -48,6 +49,8 @@ supaya compiler bisa memeriksa pemanggilnya:
     }
     // println!("{hasil}"); // error[E0597]: `b` does not live long enough
     // (hasil bisa saja meminjam dari b, yang sudah dibuang di akhir blok)
+    // ...
+}
 ```
 
 ## Lifetime elision: kapan tidak perlu ditulis
@@ -107,6 +110,12 @@ fn salam_toko() -> &'static str {
 Literal teks tertanam di dalam file program, jadi ada sejak program mulai
 sampai selesai. `&'static str` cocok untuk teks tetap seperti label dan pesan.
 
+`'static` juga muncul sebagai **syarat tipe**, misalnya `F: 'static` di tanda
+tangan `tokio::spawn` (bab [A11](A11-async-dan-konkurensi.md)). Artinya sedikit
+berbeda: tipe itu tidak boleh memuat pinjaman yang bisa habis lebih dulu. Data
+yang dimiliki sendiri, seperti `String`, `Vec`, atau `Arc<...>`, memenuhi syarat
+ini walaupun tidak hidup selamanya, karena tidak meminjam dari siapa pun.
+
 Jangan menambahkan `'static` hanya untuk membungkam error compiler. Jika compiler
 mengeluh soal lifetime, biasanya solusinya mengubah kepemilikan, misalnya
 mengembalikan `String` alih-alih `&str`.
@@ -145,3 +154,50 @@ sudah lengkap; pelajari bentuknya, lalu isi badannya.
 - Elision mengisi lifetime otomatis untuk kasus umum (satu input, atau `&self`).
 - Struct yang menyimpan referensi butuh `<'a>`; struct dengan `String` tidak.
 - `'static` berarti hidup selama program berjalan, misalnya literal teks.
+
+## Cek pemahaman
+
+1. Mengapa kode ini ditolak?
+
+   ```rust
+   let r;
+   {
+       let teks = String::from("Kopi");
+       r = &teks;
+   }
+   println!("{r}");
+   ```
+
+<details>
+<summary>Jawaban</summary>
+
+`teks` dibuang di akhir blok, tetapi `r` masih meminjamnya di `println!`. Pinjaman tidak boleh hidup lebih lama dari pemiliknya (`E0597: teks does not live long enough`).
+
+</details>
+
+2. Apa arti `'a` di `fn lebih_panjang<'a>(a: &'a str, b: &'a str) -> &'a str`?
+
+<details>
+<summary>Jawaban</summary>
+
+Hasilnya meminjam dari `a` atau `b`, jadi hanya sah selama keduanya masih hidup. Anotasi ini tidak mengubah umur data; ia memberi tahu compiler hubungan antara pinjaman masuk dan pinjaman keluar.
+
+</details>
+
+3. Mengapa `fn kata_pertama(teks: &str) -> &str` tidak perlu menulis `'a`?
+
+<details>
+<summary>Jawaban</summary>
+
+Hanya ada satu pinjaman masuk, jadi compiler menyimpulkan bahwa hasilnya meminjam dari `teks`. Aturan ini disebut *lifetime elision*.
+
+</details>
+
+4. Struct `Produk` menyimpan `nama: String`, bukan `nama: &str`. Apa keuntungannya?
+
+<details>
+<summary>Jawaban</summary>
+
+Struct menjadi pemilik datanya sendiri, jadi tidak perlu anotasi lifetime dan bisa hidup selama apa pun, misalnya dikembalikan dari fungsi service atau dikirim ke template. Struct dengan `&str` harus ditulis `Produk<'a>` dan tidak boleh hidup lebih lama dari teks yang dipinjamnya.
+
+</details>

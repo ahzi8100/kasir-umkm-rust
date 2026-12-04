@@ -29,7 +29,7 @@ Dipakai untuk uang.
 
 **bind parameter**: penanda `$1`, `$2` di SQL yang diisi nilai secara terpisah
 dari teks query, sehingga input pengguna tidak bisa mengubah perintah SQL.
-([B3](B03-produk.md))
+([A13](A13-dasar-web.md), [B3](B03-produk.md))
 
 **BOM** (*byte order mark*): tiga byte di awal file teks yang memberi tahu Excel
 bahwa file itu UTF-8. ([B6](B06-laporan.md))
@@ -73,7 +73,7 @@ sekitarnya. ([A7](A07-koleksi-dan-iterator.md))
 bergantian oleh setiap request. Di sqlx: `PgPool`. ([B1](B01-fondasi.md))
 
 **cookie**: data kecil yang disimpan browser dan dikirim di setiap request. Proyek
-ini menyimpan id sesi di cookie `HttpOnly`. ([B2](B02-login.md))
+ini menyimpan token sesi di cookie `HttpOnly`. ([A13](A13-dasar-web.md), [B2](B02-login.md))
 
 **Copy**: trait untuk tipe kecil (angka, `bool`, `char`) yang disalin otomatis,
 bukan dipindahkan. ([A4](A04-ownership.md))
@@ -142,7 +142,7 @@ membawa data berbeda. ([A5](A05-struct-dan-enum.md))
 
 **`FOR UPDATE`**: klausa SQL yang mengunci baris yang dibaca sampai transaksi
 database selesai, agar tidak diubah proses lain di tengah jalan.
-([B5](B05-kasir.md))
+([A13](A13-dasar-web.md), [B5](B05-kasir.md))
 
 **future**: nilai yang mewakili hasil pekerjaan async yang belum selesai.
 ([A11](A11-async-dan-konkurensi.md))
@@ -156,6 +156,10 @@ perannya. ([A4](A04-ownership.md))
 **generic**: kode yang ditulis sekali untuk banyak tipe, misalnya `Vec<T>` atau
 `fn terbesar<T>(...)`. ([A8](A08-trait-dan-generic.md))
 
+**`GROUP BY`**: klausa SQL yang mengumpulkan baris bernilai sama menjadi satu
+kelompok, biasanya bersama `SUM` atau `COUNT`, misalnya untuk laporan per produk.
+([A13](A13-dasar-web.md))
+
 ## H
 
 **handler**: fungsi yang menangani satu rute HTTP. ([B1](B01-fondasi.md))
@@ -163,12 +167,19 @@ perannya. ([A4](A04-ownership.md))
 **hash**: hasil fungsi satu arah dari sebuah data. Dari hash tidak bisa didapat
 kembali data aslinya. ([B2](B02-login.md))
 
+**header**: pasangan `Nama: nilai` di request atau respons HTTP, misalnya
+`Content-Type`, `Location`, dan `Set-Cookie`. ([A13](A13-dasar-web.md))
+
 **health check**: rute (`/health`) yang memberi tahu apakah aplikasi dan
 databasenya sehat. ([B1](B01-fondasi.md))
 
+**heap**: bagian memori untuk data yang ukurannya baru diketahui saat program
+berjalan, seperti isi `String` dan `Vec`. Dibebaskan saat pemiliknya selesai.
+([A4](A04-ownership.md))
+
 **htmx**: pustaka JavaScript kecil yang membuat atribut HTML (`hx-get`,
 `hx-post`) bisa memperbarui sebagian halaman dengan HTML dari server.
-([B3](B03-produk.md))
+([A13](A13-dasar-web.md), [B3](B03-produk.md))
 
 **`HttpOnly`**: atribut cookie yang membuatnya tidak bisa dibaca JavaScript.
 ([B2](B02-login.md))
@@ -186,6 +197,18 @@ kode. ([A1](A01-persiapan.md))
 
 **iterator**: objek yang menghasilkan elemen satu per satu, dan bisa dirangkai
 dengan `map`, `filter`, `sum`. ([A7](A07-koleksi-dan-iterator.md))
+
+## J
+
+**`JOIN`**: klausa SQL yang menggabungkan baris dari dua tabel menurut
+kondisi, misalnya produk dengan kategorinya. `LEFT JOIN` tetap menyertakan baris
+tabel kiri yang tidak punya pasangan. ([A13](A13-dasar-web.md))
+
+## K
+
+**kode status**: tiga digit di awal respons HTTP yang menyatakan hasilnya,
+misalnya `200` (berhasil), `303` (pindah alamat), `404` (tidak ada), dan `500`
+(kesalahan server). ([A13](A13-dasar-web.md))
 
 ## L
 
@@ -217,7 +240,7 @@ header atau mencatat log. ([B7](B07-keamanan.md))
 
 **migrasi**: file SQL bernomor yang mengubah struktur database selangkah demi
 selangkah. Migrasi yang sudah dijalankan tidak boleh diubah.
-([B1](B01-fondasi.md))
+([A13](A13-dasar-web.md), [B1](B01-fondasi.md))
 
 **modul**: wadah untuk mengelompokkan kode, dibuat dengan `mod`.
 ([A9](A09-modul-dan-crate.md))
@@ -227,7 +250,9 @@ tipe yang dipakai, sehingga generic tidak memperlambat program.
 ([A8](A08-trait-dan-generic.md))
 
 **move**: perpindahan kepemilikan nilai dari satu variabel ke variabel lain.
-([A4](A04-ownership.md))
+Kata kunci `move` pada closure (`move || ...`) dan blok async (`async move`)
+memindahkan variabel yang dipakai ke dalamnya. ([A4](A04-ownership.md),
+[A11](A11-async-dan-konkurensi.md))
 
 **`mut`**: kata kunci yang membuat variabel bisa diubah.
 ([A2](A02-variabel-dan-tipe.md))
@@ -251,10 +276,27 @@ dan dibuang saat pemiliknya selesai. ([A4](A04-ownership.md))
 **panic**: program (atau satu thread) berhenti karena keadaan yang seharusnya
 tidak terjadi. ([A6](A06-error.md))
 
+**partial**: template yang menghasilkan potongan HTML, bukan halaman lengkap,
+untuk dikirim sebagai balasan request htmx. Namanya diawali garis bawah, misalnya
+`_baris.html`. ([A13](A13-dasar-web.md), [B3](B03-produk.md))
+
+**pointer** (penunjuk): nilai yang berisi alamat data lain di memori. `String`
+menyimpan pointer ke isi teksnya di heap. ([A4](A04-ownership.md))
+
 **pola** (*pattern*): bentuk yang dicocokkan di `match`, `if let`, dan `let`,
 misalnya `Some(x)` atau `1..=5`. ([A3](A03-fungsi-dan-alur.md))
 
+**Post/Redirect/Get**: pola membalas `POST` yang berhasil dengan status `303`
+dan header `Location`, supaya *refresh* tidak mengirim form yang sama dua kali.
+([A13](A13-dasar-web.md), [B3](B03-produk.md))
+
 **PostgreSQL**: database relasional yang dipakai proyek ini (versi 17).
+
+## Q
+
+**query string**: bagian URL setelah `?`, berupa pasangan `nama=nilai` yang
+dipisah `&`, misalnya `?q=teh&halaman=2`. Dibaca dengan extractor `Query`.
+([A13](A13-dasar-web.md))
 
 ## R
 
@@ -267,6 +309,10 @@ dicoba dalam rentang waktu, misalnya login gagal. ([B7](B07-keamanan.md))
 
 **referensi**: pinjaman atas nilai milik variabel lain, ditulis `&x` atau `&mut x`.
 ([A4](A04-ownership.md))
+
+**request** dan **respons**: pesan HTTP dari browser ke server dan jawabannya.
+Request berisi metode, path, header, dan body; respons berisi kode status,
+header, dan body. ([A13](A13-dasar-web.md))
 
 **`Result`**: enum `Ok(nilai)` atau `Err(error)` untuk fungsi yang bisa gagal.
 ([A6](A06-error.md))
@@ -294,11 +340,15 @@ salah satu pertahanan terhadap CSRF. ([B2](B02-login.md))
 **scope**: wilayah kode tempat sebuah variabel berlaku, biasanya satu blok
 `{ }`. ([A4](A04-ownership.md))
 
+**`Send`**: trait penanda untuk tipe yang aman dipindahkan ke thread lain.
+Semua yang dipegang tugas tokio melewati `.await` harus `Send`; `MutexGuard` dan
+`Rc` tidak. ([A11](A11-async-dan-konkurensi.md))
+
 **serde**: crate untuk mengubah data Rust dari dan ke format lain (form, JSON).
 `#[derive(Deserialize)]` dipakai untuk membaca form.
 
 **sesi** (*session*): catatan di server bahwa seorang pengguna sudah login,
-ditautkan lewat cookie. ([B2](B02-login.md))
+ditautkan lewat cookie. ([A13](A13-dasar-web.md), [B2](B02-login.md))
 
 **shadowing**: membuat variabel baru dengan nama yang sama dengan variabel
 sebelumnya. ([A2](A02-variabel-dan-tipe.md))
@@ -310,10 +360,13 @@ sebelumnya. ([A2](A02-variabel-dan-tipe.md))
 memulainya di thread khusus pekerjaan berat. ([A11](A11-async-dan-konkurensi.md))
 
 **SQL injection**: serangan yang menyisipkan perintah SQL lewat input pengguna.
-Dicegah dengan bind parameter. ([B3](B03-produk.md))
+Dicegah dengan bind parameter. ([A13](A13-dasar-web.md), [B3](B03-produk.md))
 
 **sqlx**: crate untuk mengakses database dari Rust secara async.
 ([B1](B01-fondasi.md))
+
+**stack**: bagian memori untuk variabel lokal berukuran tetap. Sangat cepat, dan
+otomatis dibebaskan saat fungsinya selesai. ([A4](A04-ownership.md))
 
 **statement**: kode yang menjalankan perintah tanpa menghasilkan nilai, biasanya
 diakhiri titik koma. ([A3](A03-fungsi-dan-alur.md))
@@ -323,6 +376,9 @@ teks. ([A10](A10-lifetime.md))
 
 **struct**: tipe buatan sendiri yang mengelompokkan beberapa data bernama.
 ([A5](A05-struct-dan-enum.md))
+
+**`Sync`**: trait penanda untuk tipe yang aman dipakai bersama dari banyak
+thread lewat `&T`. ([A11](A11-async-dan-konkurensi.md))
 
 ## T
 
@@ -347,15 +403,19 @@ pengguna sungguhan. ([A12](A12-tes.md))
 **trait**: daftar kemampuan (method) yang bisa dimiliki banyak tipe.
 ([A8](A08-trait-dan-generic.md))
 
-**trait bound**: syarat trait pada generic, misalnya `T: PartialOrd`.
+**trait bound**: syarat trait pada generic, misalnya `T: PartialOrd`. Bisa
+ditulis di `<T: ...>`, sebagai `impl Trait`, atau di klausa `where`.
 ([A8](A08-trait-dan-generic.md))
 
 **transaksi database**: sekumpulan perintah SQL yang berhasil semua atau batal
 semua. Di sqlx dimulai dengan `begin()` dan diakhiri `commit()`.
-([B5](B05-kasir.md))
+([A13](A13-dasar-web.md), [B5](B05-kasir.md))
 
 **tuple**: beberapa nilai berbeda tipe dalam satu ikatan, misalnya
 `("Teh", 5_000)`. ([A2](A02-variabel-dan-tipe.md))
+
+**turbofish**: penulisan `::<Tipe>` untuk menyebut tipe generic secara
+eksplisit, misalnya `"5".parse::<i32>()`. ([A6](A06-error.md))
 
 **type inference**: kemampuan compiler menebak tipe variabel dari cara
 pemakaiannya. ([A2](A02-variabel-dan-tipe.md))
@@ -372,6 +432,9 @@ ada. Dihindari di kode aplikasi. ([A6](A06-error.md))
 zona toko. ([B6](B06-laporan.md))
 
 ## W
+
+**`where`**: klausa untuk menulis trait bound di bawah tanda tangan fungsi,
+agar tetap mudah dibaca saat syaratnya panjang. ([A8](A08-trait-dan-generic.md))
 
 **workspace**: kumpulan beberapa crate yang dikompilasi bersama. `latihan-rust/`
 punya `[workspace]` kosong agar berdiri sendiri. ([A9](A09-modul-dan-crate.md))

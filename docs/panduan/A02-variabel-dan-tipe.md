@@ -12,6 +12,7 @@ Semua contoh di bab ini ada di `latihan-rust/examples/a02_tipe.rs`
 
 ```rust
 // latihan-rust/examples/a02_tipe.rs
+fn main() {
     // let membuat variabel. Bawaannya tidak bisa diubah (immutable).
     let harga = 3_500; // garis bawah hanya pemisah agar mudah dibaca
     // harga = 4_000;  // error[E0384]: cannot assign twice to immutable variable
@@ -20,6 +21,8 @@ Semua contoh di bab ini ada di `latihan-rust/examples/a02_tipe.rs`
     let mut jumlah = 1;
     jumlah += 1;
     println!("{jumlah} × {harga} = {}", jumlah * harga);
+    // ...
+}
 ```
 
 Mengapa bawaannya tidak bisa diubah? Karena kebanyakan nilai memang tidak perlu
@@ -34,8 +37,12 @@ Rust biasanya bisa menebak tipe sendiri (*type inference*). `3_500` dianggap
 
 ```rust
 // latihan-rust/examples/a02_tipe.rs
+fn main() {
+    // ...
     let isian = " 2500 ";
     let isian: i64 = isian.trim().parse().unwrap_or(0);
+    // ...
+}
 ```
 
 `let` kedua membuat variabel **baru** dengan nama yang sama, bahkan dengan tipe
@@ -47,12 +54,16 @@ variabel yang sama dan tipenya harus tetap.
 
 ```rust
 // latihan-rust/examples/a02_tipe.rs
+fn main() {
+    // ...
     let selisih: i32 = -3; // selisih stok opname bisa negatif
     let rupiah: i64 = 1_500_000;
     let persen: f64 = 2.5; // jangan pakai f64 untuk uang (lihat bab ini)
 
     let aktif: bool = true;
     let huruf: char = 'R';
+    // ...
+}
 ```
 
 | Tipe | Isi | Batas |
@@ -74,6 +85,8 @@ Teks (`String` dan `&str`) dibahas di bab [A4](A04-ownership.md).
 /// Konstanta: nilainya tetap, tipenya wajib ditulis, namanya HURUF_BESAR.
 const MAKS_ITEM_KERANJANG: u32 = 100;
 
+fn main() {
+    // ...
     // Tuple: beberapa nilai berbeda tipe dalam satu ikatan.
     let produk: (&str, i64) = ("Teh botol", 5_000);
     let (nama, harga_teh) = produk; // destructuring
@@ -82,6 +95,8 @@ const MAKS_ITEM_KERANJANG: u32 = 100;
     // Array: panjang tetap, tipe sama.
     let nominal_cepat = [20_000, 50_000, 100_000];
     println!("nominal pertama {}, ada {}", nominal_cepat[0], nominal_cepat.len());
+    // ...
+}
 ```
 
 - **Tuple** cocok untuk mengembalikan beberapa nilai dari fungsi. Elemennya
@@ -98,12 +113,16 @@ Setiap tipe angka punya batas. Apa yang terjadi jika batas itu dilewati?
 
 ```rust
 // latihan-rust/examples/a02_tipe.rs
+fn main() {
+    // ...
     // Overflow: i32 paling besar 2.147.483.647.
     let besar: i32 = i32::MAX;
     // besar + 1 membuat program panic di mode debug.
     // checked_add mengembalikan None alih-alih panic.
     println!("{:?}", besar.checked_add(1)); // None
     println!("{:?}", 2_i32.checked_add(3)); // Some(5)
+    // ...
+}
 ```
 
 - Di mode **debug**, overflow membuat program berhenti (*panic*) dengan pesan
@@ -119,7 +138,10 @@ Setiap tipe angka punya batas. Apa yang terjadi jika batas itu dilewati?
 
 ```rust
 // latihan-rust/examples/a02_tipe.rs
+fn main() {
+    // ...
     println!("0.1 + 0.2 = {}", 0.1 + 0.2); // 0.30000000000000004
+}
 ```
 
 `f64` menyimpan angka dalam basis dua. Banyak pecahan desimal, seperti 0,1,
@@ -157,3 +179,50 @@ Di `latihan-rust/src/latihan/a02.rs`, lalu `cargo test a02`:
 - Overflow membuat panic di debug dan diam-diam salah di release; pakai
   `checked_*` untuk perhitungan penting.
 - Jangan pernah memakai `f64` untuk uang.
+
+## Cek pemahaman
+
+1. Mengapa kode `let stok = 10; stok = 9;` ditolak, dan apa perbaikannya?
+
+<details>
+<summary>Jawaban</summary>
+
+Variabel dari `let` bawaannya tidak bisa diubah (*immutable*). Tulis `let mut stok = 10;` jika nilainya memang perlu berubah.
+
+</details>
+
+2. Apa bedanya shadowing (`let isian = isian.trim();`) dengan mengubah variabel `mut`?
+
+<details>
+<summary>Jawaban</summary>
+
+Shadowing membuat variabel **baru** dengan nama yang sama, dan boleh berbeda tipe, misalnya dari teks menjadi angka. `mut` mengubah isi variabel yang sama, dan tipenya harus tetap.
+
+</details>
+
+3. Mengapa uang di proyek kasir memakai `i64`, bukan `f64`?
+
+<details>
+<summary>Jawaban</summary>
+
+`f64` menyimpan pecahan biner yang tidak tepat: `0.1 + 0.2` menghasilkan `0.30000000000000004`. Selisih kecil seperti itu menumpuk di laporan. Rupiah tidak punya sen, jadi `i64` (bilangan bulat) tepat dan cukup besar.
+
+</details>
+
+4. Apa hasil `i32::MAX.checked_add(1)` dan `5_i32.checked_add(3)`? Mengapa tidak memakai `+` biasa untuk total uang?
+
+<details>
+<summary>Jawaban</summary>
+
+`None` dan `Some(8)`. Dengan `+` biasa, overflow membuat panic di mode debug dan diam-diam menghasilkan angka salah di mode release. `checked_add` memaksa kita menangani kemungkinan overflow.
+
+</details>
+
+5. Tipe angka apa yang cocok untuk indeks `Vec`, jumlah stok, dan harga di proyek kasir?
+
+<details>
+<summary>Jawaban</summary>
+
+`usize` untuk indeks, `i32` untuk stok (boleh negatif saat penyesuaian), dan `i64` untuk uang.
+
+</details>

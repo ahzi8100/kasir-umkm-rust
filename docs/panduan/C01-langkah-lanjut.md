@@ -33,6 +33,7 @@ memberi daftar sumber belajar resmi untuk melangkah lebih jauh.
 | `'static` sebagai pagar | [A10](A10-lifetime.md) | teks SQL di semua `src/services/*.rs` |
 | `Arc`, `Mutex`, `spawn_blocking` | [A11](A11-async-dan-konkurensi.md) | `src/services/batas_login.rs` dan `src/services/auth.rs` |
 | tes | [A12](A12-tes.md) | `tests/akses.rs` dan `tests/transaksi.rs` |
+| transaksi database dan `FOR UPDATE` | [A13](A13-dasar-web.md) | `bayar` di `src/services/transaksi.rs` |
 
 Beberapa prinsip desain yang patut dibawa ke proyek berikutnya:
 

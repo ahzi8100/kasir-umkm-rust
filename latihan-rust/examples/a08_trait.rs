@@ -1,4 +1,4 @@
-//! Contoh bab A8: trait, impl Trait, derive, Display, dan generic.
+//! Contoh bab A8: trait, impl Trait, derive, Display, generic, dan where.
 //! Jalankan: cargo run --example a08_trait
 
 use std::fmt;
@@ -63,6 +63,31 @@ fn termurah<T: PartialOrd + Copy>(a: T, b: T) -> T {
     if a <= b { a } else { b }
 }
 
+/// Bentuk panjang dari `fn tampilkan(benda: &impl Ringkasan)`: parameter
+/// generic `T` dengan syarat `T: Ringkasan`. Artinya sama persis.
+fn tampilkan_generic<T: Ringkasan>(benda: &T) {
+    benda.cetak();
+}
+
+/// `where` memindahkan syarat ke bawah tanda tangan, agar tetap mudah dibaca
+/// saat syaratnya banyak. Di sini T wajib punya Display ({}) dan Debug ({:?}).
+fn label<T>(nilai: T) -> String
+where
+    T: fmt::Display + fmt::Debug,
+{
+    format!("{nilai} / {nilai:?}")
+}
+
+/// Generic untuk koleksi: semua isi `daftar` bertipe T yang sama.
+fn cetak_semua<T>(daftar: &[T])
+where
+    T: Ringkasan,
+{
+    for benda in daftar {
+        benda.cetak();
+    }
+}
+
 fn main() {
     println!("{} / {:?}", Peran::Pemilik, Peran::Pemilik);
     println!("kasir < pemilik? {}", Peran::Kasir < Peran::Pemilik);
@@ -80,4 +105,18 @@ fn main() {
 
     println!("termurah: {}", termurah(5_000, 3_500));
     println!("termurah: {}", termurah(2.5, 1.5));
+
+    tampilkan_generic(&teh);
+    println!("{}", label(Peran::Kasir));
+    let rak = vec![
+        Produk {
+            nama: "Gula".to_string(),
+            harga: 15_000,
+        },
+        Produk {
+            nama: "Kopi".to_string(),
+            harga: 2_500,
+        },
+    ];
+    cetak_semua(&rak);
 }

@@ -44,17 +44,23 @@ Blok `{ }` juga ekspresi:
 
 ```rust
 // latihan-rust/examples/a03_alur.rs
+fn main() {
+    // ...
     let total = {
         let a = subtotal(3_500, 2);
         let b = subtotal(4_000, 1);
         a + b
     };
+    // ...
+}
 ```
 
 ## `if` sebagai ekspresi
 
 ```rust
 // latihan-rust/examples/a03_alur.rs
+fn main() {
+    // ...
     let stok = 3;
     let status = if stok == 0 {
         "habis"
@@ -63,6 +69,8 @@ Blok `{ }` juga ekspresi:
     } else {
         "aman"
     };
+    // ...
+}
 ```
 
 - Kondisi tidak perlu tanda kurung, dan harus bertipe `bool`. Rust tidak
@@ -73,6 +81,8 @@ Blok `{ }` juga ekspresi:
 
 ```rust
 // latihan-rust/examples/a03_alur.rs
+fn main() {
+    // ...
     // loop berulang sampai break; break bisa membawa nilai.
     let mut uang = 0;
     let lembar = loop {
@@ -96,6 +106,8 @@ Blok `{ }` juga ekspresi:
     for nominal in [20_000, 50_000, 100_000] {
         println!("tombol Rp{nominal}");
     }
+    // ...
+}
 ```
 
 - `loop` untuk perulangan tanpa batas yang dihentikan dari dalam.
@@ -107,6 +119,8 @@ Blok `{ }` juga ekspresi:
 
 ```rust
 // latihan-rust/examples/a03_alur.rs
+fn main() {
+    // ...
     let kode = 2;
     let metode = match kode {
         1 => "Tunai",
@@ -122,6 +136,8 @@ Blok `{ }` juga ekspresi:
         15..=18 => "Selamat sore",
         _ => "Selamat malam",
     };
+    // ...
+}
 ```
 
 `match` mirip deretan `if`, dengan dua kelebihan:
@@ -158,3 +174,51 @@ Di `latihan-rust/src/latihan/a03.rs`, lalu `cargo test a03`:
 - `if`, blok, `loop`, dan `match` semuanya ekspresi.
 - `for` dengan range (`1..=n`) adalah perulangan yang paling umum.
 - `match` harus menangani semua kemungkinan; `_` menangkap sisanya.
+
+## Cek pemahaman
+
+1. Fungsi berikut ditolak dengan pesan `expected i64, found ()`. Mengapa?
+
+   ```rust
+   fn subtotal(harga: i64, jumlah: i64) -> i64 {
+       harga * jumlah;
+   }
+   ```
+
+<details>
+<summary>Jawaban</summary>
+
+Titik koma mengubah `harga * jumlah` dari ekspresi menjadi statement, sehingga nilainya dibuang dan fungsi mengembalikan `()`. Hapus titik koma di baris terakhir.
+
+</details>
+
+2. Apa nilai `status` jika `stok` bernilai 0?
+
+   ```rust
+   let status = if stok == 0 { "habis" } else { "ada" };
+   ```
+
+<details>
+<summary>Jawaban</summary>
+
+`"habis"`. `if` adalah ekspresi, jadi hasil cabang yang terpilih langsung menjadi nilai `status`. Kedua cabang harus bertipe sama.
+
+</details>
+
+3. Berapa kali isi perulangan `for nomor in 1..3` dijalankan? Bagaimana dengan `1..=3`?
+
+<details>
+<summary>Jawaban</summary>
+
+`1..3` berisi 1 dan 2 (dua kali; batas atas tidak ikut). `1..=3` berisi 1, 2, dan 3 (tiga kali).
+
+</details>
+
+4. Mengapa `match kode { 1 => "Tunai", 2 => "QRIS" }` dengan `kode: i32` ditolak, dan apa perbaikannya?
+
+<details>
+<summary>Jawaban</summary>
+
+`match` harus menangani semua kemungkinan, sedangkan `i32` punya miliaran nilai lain. Tambahkan cabang `_ => "Tidak dikenal"` untuk menangkap sisanya.
+
+</details>

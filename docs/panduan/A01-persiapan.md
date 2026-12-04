@@ -167,3 +167,41 @@ Contoh di bab ini bisa dijalankan dengan `cargo run --example a01_halo`.
 - `cargo new`, `run`, `check`, `test`, `fmt`, dan `clippy` adalah perintah harian.
 - Pesan error compiler berisi lokasi, penjelasan, dan sering kali saran
   perbaikan. Perbaiki error pertama lebih dulu.
+
+## Cek pemahaman
+
+1. Apa bedanya `cargo check`, `cargo build`, dan `cargo run`? Mana yang paling cepat untuk sekadar memeriksa apakah kode sudah benar?
+
+<details>
+<summary>Jawaban</summary>
+
+`cargo check` hanya memeriksa kode tanpa membuat program, jadi paling cepat. `cargo build` mengompilasi menjadi program di `target/debug/`. `cargo run` mengompilasi lalu menjalankannya.
+
+</details>
+
+2. Compiler menampilkan 12 error sekaligus. Mana yang sebaiknya diperbaiki lebih dulu?
+
+<details>
+<summary>Jawaban</summary>
+
+Error pertama. Error-error berikutnya sering hanya akibat dari error pertama, dan ikut hilang setelah error pertama diperbaiki. Jalankan lagi setelah setiap perbaikan.
+
+</details>
+
+3. Apa arti `-D warnings` pada `cargo clippy --all-targets -- -D warnings`?
+
+<details>
+<summary>Jawaban</summary>
+
+Setiap peringatan (*warning*) dianggap error, sehingga perintahnya gagal. Di proyek kasir, kode tidak boleh di-commit selama masih ada peringatan.
+
+</details>
+
+4. Di pesan error, apa arti baris yang diawali `help:`, dan bagaimana mendapat penjelasan panjang untuk kode seperti `E0384`?
+
+<details>
+<summary>Jawaban</summary>
+
+`help:` adalah saran perbaikan dari compiler; tanda `+` menunjukkan teks yang disarankan untuk ditambahkan. Penjelasan panjang didapat dengan `rustc --explain E0384`.
+
+</details>

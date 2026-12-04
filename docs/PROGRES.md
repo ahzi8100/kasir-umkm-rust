@@ -504,8 +504,8 @@ menunggu 30 detik; konfigurasinya dicek lewat kode dan saat kompilasi.
 
 ## Tahap 8 — Rilis dan deploy
 
-**Status:** selesai, kecuali "CI lulus di GitHub" yang belum diverifikasi (lihat
-di bawah) · tag `tahap-8`
+**Status:** selesai; CI lulus di GitHub sejak push 2026-12-04 (lihat di bawah)
+· tag `tahap-8`
 
 **Yang dibangun**
 
@@ -546,12 +546,11 @@ di bawah) · tag `tahap-8`
 - Retensi backup: file berumur 20 hari terhapus, yang berumur 5 hari tetap ada.
 - `docker compose stop app` memicu graceful shutdown (log "server berhenti dengan
   rapi").
-- **Belum diverifikasi: CI di GitHub.** Workflow belum pernah berjalan karena
-  commit belum di-push. Push ke `origin` adalah aksi keluar yang menunggu
-  persetujuan pemilik repositori. Sintaks YAML juga belum dicek dengan parser
-  (tidak ada parser YAML di lingkungan pengembangan); `docker-compose.prod.yml`
-  sudah lolos `docker compose config`. (Di Tahap 9, `ci.yml` sudah di-parse;
-  lihat entri Tahap 9.)
+- **CI di GitHub sudah lulus** (diverifikasi 2026-12-04 setelah push ke `main`):
+  run 47328966705, job `latihan-rust` (25 detik) dan job fmt, clippy, dan tes
+  (2 menit 52 detik) keduanya hijau. Saat Tahap 8 selesai, workflow belum pernah berjalan karena
+  commit belum di-push; `docker-compose.prod.yml` sudah lolos
+  `docker compose config`.
 - Belum diverifikasi: deploy ke VPS dan domain sungguhan (sertifikat Let's
   Encrypt). Yang sudah dites hanya Caddy dengan CA lokal untuk `localhost`.
 
@@ -577,8 +576,9 @@ di bawah) · tag `tahap-8`
 
 ## Tahap 9 — Panduan belajar
 
-**Status:** selesai, kecuali job CI yang belum pernah berjalan di GitHub (lihat
-di bawah) · tag `tahap-9`
+**Status:** selesai; kedua job CI lulus di GitHub (run 47328966705) · tag
+`tahap-9`. Panduan diperbaiki lagi sesudahnya, lihat "Perbaikan panduan" di
+bawah.
 
 **Yang dibangun**
 
@@ -651,7 +651,9 @@ Lalu buka `docs/panduan/README.md` dan mulai dari A1.
 - `ci.yml` di-parse dengan crate `yaml-rust2` (program sementara di `target/`,
   tidak di-commit): dua job, `periksa` dan `latihan`, dengan langkah sesuai
   harapan.
-- **Belum diverifikasi: kedua job CI di GitHub**, karena commit belum di-push.
+- **CI di GitHub sudah lulus** (diverifikasi 2026-12-04 setelah push ke `main`):
+  run 47328966705, job `latihan-rust` (25 detik) dan job fmt, clippy, dan tes
+  (2 menit 52 detik) keduanya hijau.
 - Belum diverifikasi: langkah pemasangan Rust di A1 pada Windows, Linux, dan
   macOS yang masih bersih. Semua perintah `cargo` selama pengerjaan dijalankan
   di container Linux (lihat catatan lingkungan di atas).
@@ -673,3 +675,82 @@ Lalu buka `docs/panduan/README.md` dan mulai dari A1.
   contoh dan tes solusi), walaupun saat ini clippy bersih.
 - Skrip pemeriksa cuplikan dan tautan tidak di-commit; keduanya alat bantu
   sekali pakai saat tinjauan.
+
+## Perbaikan panduan (setelah Tahap 9)
+
+**Status:** selesai · commit `panduan: ...` di `main`; tag tidak diubah, jadi
+`tahap-9` tetap berisi panduan versi pertama.
+
+Pemilik proyek meminta panduan yang bisa diikuti langkah demi langkah oleh orang
+yang baru pertama belajar Rust, dari folder kosong sampai aplikasi selesai.
+
+**Yang diubah**
+
+- **B1–B8 ditulis ulang** menjadi "Langkah 1, 2, ..." dari folder kosong sampai
+  `tahap-8`. Setiap langkah berisi instruksi "Buat", "Ganti isi" (diff, lalu isi
+  lengkap di blok `<details>`), atau "salin dari tag" untuk file vendor, disusul
+  "Periksa" dengan perintah dan hasil yang diharapkan (termasuk jumlah tes).
+  B1 diawali bagian "Sebelum mulai" yang berlaku untuk semua bab B: alat, Git
+  Bash di Windows, dua folder (repo panduan dan folder proyek), variabel `REPO`,
+  dan cara membaca langkah. B2 menjelaskan cara mulai dari tag mana pun.
+- **A13 — Dasar web dan database** (baru): HTTP, metode, kode status, header,
+  form, cookie dan sesi, HTML dari server, htmx, SQL (`SELECT`, `JOIN`,
+  `GROUP BY`, `LIMIT`/`OFFSET`, parameter `$1`), transaksi database dan
+  `FOR UPDATE`, migrasi.
+- **A4** ditambah stack dan heap (dengan diagram), cara membaca pesan error
+  ownership (`E0382`, `E0502`) beserta perbaikannya. **A8** ditambah trait bound,
+  pesan error `E0369`, dan `where` (termasuk membaca tanda tangan
+  `tokio::spawn`). **A11** ditambah `async move` (`E0373`), `'static` sebagai
+  syarat, dan `Send`/`Sync` (pesan "future cannot be sent between threads
+  safely"). Semua pesan error dikutip dari rustc 1.100.1 sungguhan.
+- **Rujukan maju diperbaiki:** A4 menjelaskan `Some`/`None` singkat sebelum
+  `Option` dibahas di A5; A5 menjelaskan closure saat pertama dipakai; A6
+  menjelaskan `|_|` dan turbofish; A7 ditambah `|_|`, `||`, blok, dan `move`;
+  A10 menjelaskan `'static` sebagai syarat tipe.
+- **Cuplikan bab A** yang mencampur definisi fungsi dengan baris dari isi `main`
+  kini dibungkus `fn main() { // ... }` (26 cuplikan di A2, A3, A5–A8, A10,
+  A11).
+- **Cek pemahaman** 4–7 soal dengan jawaban di `<details>` di akhir A1–A13.
+  Kode di soal dan jawaban dicoba dengan compiler.
+- `latihan-rust/examples/a08_trait.rs` (fungsi `tampilkan_generic`, `label`,
+  `cetak_semua`) dan `a11_async.rs` (kunci dilepas sebelum `.await`) ditambah
+  contoh yang dikutip di bab.
+- `docs/panduan/README.md` (A13, Cara 2 yang baru, Git Bash, cara membaca diff),
+  glosarium (15 istilah baru, rujukan A13), C01, dan `README.md`.
+
+**Verifikasi**
+
+- **Replay otomatis**: alat sementara mengekspor tag sebelumnya, menjalankan
+  setiap instruksi bab B secara harfiah (menulis file, menyalin dari tag,
+  menghapus), lalu menjalankan setiap "Periksa" di container. Setiap
+  pemeriksaan harus berhasil tanpa satu pun baris `warning`, dan hasil akhir
+  setiap bab harus identik byte demi byte dengan tag-nya (kecuali `docs/`,
+  `latihan-rust/`, `CLAUDE.md`, dan `README.md`). Replay dijalankan per bab, lalu
+  sekali lagi dari folder kosong melewati B1 sampai B8 berturut-turut.
+- `latihan-rust/`: fmt, clippy `-D warnings`, `cargo build --examples`, dan
+  `cargo test --features solusi` lulus; contoh A8 dan A11 dijalankan.
+- Skrip cuplikan dan pemeriksa tautan lulus (lihat angka di bawah).
+- Belum diverifikasi: `docker build` dan stack produksi pada langkah B8 tidak
+  ikut di-replay (hanya `cargo build --release`); isinya sama dengan Tahap 8 yang
+  sudah dites.
+
+**Keputusan di luar dokumen**
+
+- **`Cargo.toml` tumbuh bertahap.** Cargo 1.100 memberi peringatan
+  ``unused dependency `X` `` untuk dependency langsung yang belum dipakai kode.
+  Supaya setiap titik periksa bebas peringatan, B1 dan B2 memakai beberapa versi
+  antara `Cargo.toml` yang ditulis tangan, dan dependency baru ditambahkan tepat
+  saat pertama dipakai. Setiap kali `Cargo.toml` berubah, pembaca menyalin
+  `Cargo.lock` dari tag (`git -C "$REPO" show tahap-N:Cargo.lock > Cargo.lock`),
+  sehingga versi crate sama persis dengan yang sudah diuji; cargo membuang entri
+  yang belum dipakai.
+- **Penanda di komentar HTML.** Bab B memuat komentar HTML (tidak terlihat di
+  GitHub) seperti `<!-- berkas: src/x.rs dari tahap-3 -->`,
+  `<!-- beda: ... -->`, dan `<!-- uji: cargo test -->`. Penanda ini dipakai alat
+  pengisi dan replay; isi blok kode di antaranya dihasilkan dari tag, bukan
+  diketik ulang.
+- Alat pengisi, replay, dan pemeriksa tidak di-commit, sama seperti skrip
+  tinjauan Tahap 9.
+- Windows: panduan meminta Git Bash, karena `>` di PowerShell 5.1 menulis
+  UTF-16 sehingga file hasil `git show ... > file` rusak.
+
