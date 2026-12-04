@@ -1,0 +1,14 @@
+# Caddy: reverse proxy di depan aplikasi, dengan HTTPS otomatis.
+#
+# Untuk domain sungguhan (DOMAIN=toko.contoh.id), Caddy meminta sertifikat
+# Let's Encrypt sendiri dan memperbaruinya otomatis. Untuk DOMAIN=localhost,
+# Caddy memakai sertifikat dari CA lokalnya sendiri (browser akan memberi
+# peringatan karena CA itu tidak dikenal). HTTP selalu dialihkan ke HTTPS.
+
+{$DOMAIN:localhost} {
+	# Kompres respons teks (HTML, CSS, JS) agar lebih cepat di koneksi lambat.
+	encode zstd gzip
+
+	# Teruskan semua request ke service "app" di jaringan Docker.
+	reverse_proxy app:3000
+}

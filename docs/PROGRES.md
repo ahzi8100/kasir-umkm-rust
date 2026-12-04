@@ -501,3 +501,75 @@ menunggu 30 detik; konfigurasinya dicek lewat kode dan saat kompilasi.
 - Tes matriks membuat sesi langsung lewat `services::auth::buat_sesi` (tanpa
   argon2) dan memakai sesi baru di setiap request, sehingga `/logout` dan aksi
   lain tidak saling memengaruhi.
+
+## Tahap 8 — Rilis dan deploy
+
+**Status:** selesai, kecuali "CI lulus di GitHub" yang belum diverifikasi (lihat
+di bawah) · tag `tahap-8`
+
+**Yang dibangun**
+
+- `Dockerfile` multi-stage: `rust:1.100-bookworm` → `debian:bookworm-slim`,
+  pengguna non-root (uid 10001), cache mount BuildKit, `cargo build --release
+  --locked`. Hanya binary dan `static/` yang disalin. Image akhir 140 MB, binary
+  9,3 MB. `.dockerignore` mengecualikan `target`, `.git`, `.env`, `docs`, `tests`.
+- `[profile.release]`: `lto = "thin"`, `codegen-units = 1`, `strip = true`.
+- `docker-compose.prod.yml`: `app` (menunggu `db` sehat), `db` (volume persisten,
+  tanpa port publik), `caddy` (80/443). Semua `restart: unless-stopped` dan log
+  driver `local` (berotasi).
+- `Caddyfile`: `{$DOMAIN:localhost}` → `reverse_proxy app:3000`, dengan kompresi.
+- `.env.prod.example`: contoh konfigurasi produksi.
+- `.github/workflows/ci.yml`: fmt, clippy, dan test di setiap push dan pull
+  request, dengan service container PostgreSQL 17 dan `Swatinem/rust-cache`.
+- `scripts/backup.sh`: `pg_dump --clean --if-exists` + gzip bertanggal, file
+  sementara dan `trap` agar tidak ada backup setengah jadi, retensi 14 hari,
+  contoh cron dan perintah restore di kepala skrip.
+- `docs/DEPLOY.md`: VPS Ubuntu, Docker, DNS A record, `.env` produksi,
+  menjalankan, backup, uji restore, pembaruan, log, dan tabel masalah umum.
+- `README.md`: daftar fitur, menjalankan lokal, deploy, panduan.
+- `src/main.rs`: warna log ANSI hanya jika stdout adalah terminal.
+
+**Verifikasi**
+
+- `docker compose -f docker-compose.prod.yml up --build` berjalan di lokal dengan
+  Caddy melayani `localhost`: HTTP dialihkan ke HTTPS (308), HTTPS membawa ketiga
+  header keamanan, aplikasi berjalan sebagai uid 10001. Login lewat HTTPS
+  berhasil dengan cookie `Secure` dan `HttpOnly`, cek Origin menolak origin asing
+  (403) dan menerima `https://localhost`.
+- Restore terbukti: data diisi (seed demo dan satu transaksi lewat HTTP), lalu
+  `scripts/backup.sh` dijalankan, volume database dihapus total, dan backup
+  di-restore ke PostgreSQL kosong dengan perintah di `DEPLOY.md`. Jumlah baris
+  semua tabel dan checksum isi `produk` dan `transaksi` identik. Aplikasi jalan
+  lagi, termasuk sesi login lama. Restore ke database yang sudah berisi dan sudah
+  diubah juga diuji (PostgreSQL sementara): hasilnya identik dengan kondisi saat
+  backup.
+- Retensi backup: file berumur 20 hari terhapus, yang berumur 5 hari tetap ada.
+- `docker compose stop app` memicu graceful shutdown (log "server berhenti dengan
+  rapi").
+- **Belum diverifikasi: CI di GitHub.** Workflow belum pernah berjalan karena
+  commit belum di-push. Push ke `origin` adalah aksi keluar yang menunggu
+  persetujuan pemilik repositori. Sintaks YAML juga belum dicek dengan parser
+  (tidak ada parser YAML di lingkungan pengembangan); `docker-compose.prod.yml`
+  sudah lolos `docker compose config`.
+- Belum diverifikasi: deploy ke VPS dan domain sungguhan (sertifikat Let's
+  Encrypt). Yang sudah dites hanya Caddy dengan CA lokal untuk `localhost`.
+
+**Keputusan di luar dokumen**
+
+- Versi Rust di Dockerfile dikunci (`1.100`, sama dengan yang dipakai saat
+  pengembangan) agar build ulang di server bisa diulang persis. CI memakai stable
+  terbaru, sehingga lint baru terlihat lebih dulu di CI.
+- Compose produksi diberi `name: kasir-umkm-prod`. Tanpa nama ini, proyeknya
+  bernama sama dengan compose pengembangan (nama folder), sehingga service `db`
+  dan volume `data_db` bertabrakan dengan database pengembangan.
+- `DATABASE_URL` di compose dirangkai dari `POSTGRES_PASSWORD`, jadi password
+  database ditulis sekali, dan harus huruf dan angka saja (dirangkai ke URL).
+- `env_file: ${ENV_FILE:-.env}`: di server cukup `.env`; untuk mencoba di laptop
+  bisa memakai file lain tanpa mengganggu `.env` pengembangan.
+- Backup berupa SQL polos + gzip (bukan format custom `pg_restore`), agar mudah
+  diperiksa dan di-restore hanya dengan `psql`.
+- Image runtime tanpa `curl` dan tanpa `HEALTHCHECK` untuk app; yang wajib hanya
+  `app` menunggu `db` sehat.
+- Tanpa HSTS di Caddyfile: HSTS untuk `localhost` akan "menempel" di browser saat
+  mencoba di laptop. Bisa ditambahkan di server.
+- `.gitignore` kini mengecualikan semua `.env.*` kecuali file contoh.

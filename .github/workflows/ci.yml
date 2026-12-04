@@ -1,0 +1,54 @@
+# CI: pemeriksaan wajib (bagian 2 dokumen perancangan) di setiap push dan
+# pull request. Sebuah perubahan dianggap baik hanya jika ketiganya lulus.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  periksa:
+    name: fmt, clippy, test
+    runs-on: ubuntu-latest
+
+    # PostgreSQL 17 sebagai service container. #[sqlx::test] membuat database
+    # baru per tes dari DATABASE_URL, jadi pengguna "kasir" adalah superuser.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: kasir
+          POSTGRES_PASSWORD: kasir
+          POSTGRES_DB: kasir
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kasir -d kasir"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://kasir:kasir@localhost:5432/kasir
+      CARGO_TERM_COLOR: always
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Pasang Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      # Menyimpan ~/.cargo dan target/ di antara run agar dependency tidak
+      # dikompilasi ulang setiap kali.
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tes
+        run: cargo test

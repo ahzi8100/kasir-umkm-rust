@@ -1,6 +1,7 @@
 //! Titik masuk aplikasi: membaca konfigurasi, menyiapkan log dan database,
 //! menjalankan migrasi, lalu menjalankan server sampai dihentikan.
 
+use std::io::IsTerminal;
 use std::time::Duration;
 
 use anyhow::Context;
@@ -23,6 +24,9 @@ async fn main() -> anyhow::Result<()> {
             EnvFilter::try_from_default_env()
                 .unwrap_or_else(|_| EnvFilter::new("kasir_umkm=info,tower_http=info")),
         )
+        // Warna hanya untuk terminal. Di Docker, output masuk ke file log, dan
+        // kode warna ANSI hanya membuatnya sulit dibaca.
+        .with_ansi(std::io::stdout().is_terminal())
         .init();
 
     let config = Config::dari_env().context("konfigurasi tidak valid, periksa file .env")?;

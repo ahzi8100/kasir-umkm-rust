@@ -1,0 +1,74 @@
+# Menjalankan Kasir UMKM di server produksi: aplikasi, database, dan Caddy.
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Isi .env terlebih dahulu (salin dari .env.prod.example). Panduan lengkap ada
+# di docs/DEPLOY.md.
+
+# Nama proyek compose sendiri, agar container dan volume produksi tidak
+# bertabrakan dengan docker-compose.yml (database pengembangan) di folder yang sama.
+name: kasir-umkm-prod
+
+# Driver log "local" merotasi file log otomatis (bawaan: 5 file × 20 MB per
+# container). Driver bawaan Docker (json-file) tidak merotasi, sehingga log bisa
+# memenuhi disk server setelah berbulan-bulan.
+x-log: &log
+  driver: local
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    logging: *log
+    # Semua pengaturan aplikasi dibaca dari .env (atau file lain lewat ENV_FILE).
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      # Ditulis di sini agar selalu menunjuk ke service db di bawah, apa pun
+      # isi DATABASE_URL di .env. Password diambil dari POSTGRES_PASSWORD.
+      DATABASE_URL: postgres://kasir:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}@db:5432/kasir
+      ALAMAT_SERVER: 0.0.0.0:3000
+      STATIC_DIR: /app/static
+    depends_on:
+      db:
+        condition: service_healthy
+    # Tidak ada "ports": aplikasi hanya bisa dicapai lewat Caddy.
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    logging: *log
+    environment:
+      POSTGRES_USER: kasir
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env}
+      POSTGRES_DB: kasir
+    volumes:
+      - data_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kasir -d kasir"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Tidak ada "ports": database tidak terbuka ke internet.
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    logging: *log
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Sertifikat HTTPS disimpan di volume agar tidak diminta ulang setiap restart.
+      - data_caddy:/data
+      - config_caddy:/config
+    depends_on:
+      - app
+
+volumes:
+  data_db:
+  data_caddy:
+  config_caddy:

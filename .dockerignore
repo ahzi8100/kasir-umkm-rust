@@ -1,0 +1,11 @@
+# Jangan kirim file ini ke Docker saat build: besar, tidak dibutuhkan, atau rahasia.
+target
+.git
+.github
+.env
+.env.*
+!.env.example
+!.env.prod.example
+docs
+tests
+latihan-rust

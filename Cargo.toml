@@ -36,3 +36,13 @@ opt-level = 3
 
 [profile.dev.package.blake2]
 opt-level = 3
+
+# Profil untuk `cargo build --release` (dipakai Dockerfile).
+[profile.release]
+# Link-time optimization: compiler mengoptimasi lintas crate saat linking.
+# Binary lebih kecil dan sedikit lebih cepat; kompilasi release lebih lama.
+lto = "thin"
+# Satu unit kode per crate memberi optimasi terbaik, dengan kompilasi lebih lambat.
+codegen-units = 1
+# Buang simbol debug dari binary; ukurannya turun drastis.
+strip = true
