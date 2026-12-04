@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "komponen/macros.html" as m %}
+{% block konten %}
+<h1>{{ layout.judul }}</h1>
+<form method="post" action="{{ aksi }}" class="form-sedang">
+  {% call m::field("Nama produk", "nama", form.nama, error.untuk("nama")) %}{% endcall %}
+  {% call m::field("Barcode (opsional)", "barcode", form.barcode, error.untuk("barcode")) %}{% endcall %}
+
+  <label for="kategori_id">Kategori</label>
+  {% if let Some(pesan) = error.untuk("kategori_id") %}
+  <select id="kategori_id" name="kategori_id" aria-invalid="true" aria-describedby="kategori_id-error">
+  {% else %}
+  <select id="kategori_id" name="kategori_id">
+  {% endif %}
+    <option value="">Tanpa kategori</option>
+    {% for k in kategori %}
+    <option value="{{ k.id }}" {% if form.kategori_id == k.id.to_string() %}selected{% endif %}>{{ k.nama }}</option>
+    {% endfor %}
+  </select>
+  {% if let Some(pesan) = error.untuk("kategori_id") %}<small class="error-field" id="kategori_id-error">{{ pesan }}</small>{% endif %}
+
+  {% call m::field("Satuan (misalnya pcs, bungkus, kg)", "satuan", form.satuan, error.untuk("satuan")) %}{% endcall %}
+  <div class="grid">
+    <div>{% call m::field("Harga jual (Rp)", "harga_jual", form.harga_jual, error.untuk("harga_jual")) %}{% endcall %}</div>
+    <div>{% call m::field("Harga beli / modal (Rp)", "harga_beli", form.harga_beli, error.untuk("harga_beli")) %}{% endcall %}</div>
+  </div>
+  <div class="grid">
+    {% if baru %}
+    <div>{% call m::field("Stok awal", "stok_awal", form.stok_awal, error.untuk("stok_awal")) %}{% endcall %}</div>
+    {% endif %}
+    <div>{% call m::field("Stok minimum", "stok_minimum", form.stok_minimum, error.untuk("stok_minimum")) %}{% endcall %}</div>
+  </div>
+  {% if let Some(stok) = stok_sekarang %}
+  <p><small>Stok saat ini: <strong>{{ stok }}</strong>. Stok tidak bisa diubah di sini; gunakan menu barang masuk atau stok opname.</small></p>
+  {% endif %}
+  <div class="grid">
+    <a href="/produk" role="button" class="secondary outline">Batal</a>
+    <button type="submit">Simpan</button>
+  </div>
+</form>
+{% endblock %}

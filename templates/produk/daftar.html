@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block konten %}
+<hgroup>
+  <h1>Produk</h1>
+  <p>Katalog barang yang dijual di toko.</p>
+</hgroup>
+{% if boleh_kelola %}
+<div class="aksi-baris">
+  <a href="/produk/baru" role="button">Tambah produk</a>
+  <a href="/kategori" role="button" class="secondary outline">Kelola kategori</a>
+</div>
+{% endif %}
+<form method="get" action="/produk" class="filter" role="search">
+  <div>
+    <label for="q">Cari</label>
+    {#- Mengetik memperbarui tabel langsung tanpa memuat ulang halaman. #}
+    <input type="search" id="q" name="q" value="{{ filter.q }}" placeholder="Nama atau barcode"
+           hx-get="/produk" hx-trigger="input changed delay:300ms, search"
+           hx-target="#tabel-produk" hx-swap="innerHTML" hx-push-url="true"
+           hx-include="closest form" hx-indicator="#muat-produk">
+  </div>
+  <div>
+    <label for="kategori">Kategori</label>
+    <select id="kategori" name="kategori">
+      <option value="">Semua kategori</option>
+      <option value="tanpa" {% if filter.kategori == "tanpa" %}selected{% endif %}>Tanpa kategori</option>
+      {% for k in kategori %}
+      <option value="{{ k.id }}" {% if filter.kategori == k.id.to_string() %}selected{% endif %}>{{ k.nama }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="aktif" {% if filter.status == "aktif" %}selected{% endif %}>Aktif</option>
+      <option value="nonaktif" {% if filter.status == "nonaktif" %}selected{% endif %}>Nonaktif</option>
+      <option value="semua" {% if filter.status == "semua" %}selected{% endif %}>Semua</option>
+    </select>
+  </div>
+  <div>
+    <button type="submit" class="secondary">Terapkan</button>
+  </div>
+</form>
+<p id="muat-produk" class="htmx-indicator"><span aria-busy="true">Mencari…</span></p>
+<div id="tabel-produk">
+  {% include "produk/_tabel.html" %}
+</div>
+{% endblock %}

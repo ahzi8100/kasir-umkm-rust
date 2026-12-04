@@ -1,0 +1,34 @@
+<tr id="produk-{{ p.id }}">
+  <td>
+    {{ p.nama }}
+    {% if let Some(barcode) = p.barcode %}<br><small>{{ barcode }}</small>{% endif %}
+  </td>
+  <td>{{ p.label_kategori() }}</td>
+  <td class="angka">{{ p.harga_jual|rupiah }}</td>
+  {% if boleh_kelola %}<td class="angka">{{ p.harga_beli|rupiah }}</td>{% endif %}
+  <td class="angka">
+    {{ p.stok }} {{ p.satuan }}
+    {% if p.menipis() %}<br><span class="badge badge-menipis">menipis</span>{% endif %}
+  </td>
+  <td>
+    {% if p.aktif %}<span class="badge badge-aktif">Aktif</span>{% else %}<span class="badge badge-nonaktif">Nonaktif</span>{% endif %}
+  </td>
+  {% if boleh_kelola %}
+  <td>
+    <div class="aksi-baris">
+      <a href="/produk/{{ p.id }}/ubah" role="button" class="outline">Ubah</a>
+      <form method="post" action="/produk/{{ p.id }}/aktif"
+            hx-post="/produk/{{ p.id }}/aktif" hx-target="closest tr" hx-swap="outerHTML"
+            {% if p.aktif %}hx-confirm="Nonaktifkan {{ p.nama }}? Produk tidak akan muncul di layar kasir."{% endif %}>
+        {% if p.aktif %}
+        <input type="hidden" name="aktif" value="false">
+        <button type="submit" class="secondary outline">Nonaktifkan</button>
+        {% else %}
+        <input type="hidden" name="aktif" value="true">
+        <button type="submit" class="outline">Aktifkan</button>
+        {% endif %}
+      </form>
+    </div>
+  </td>
+  {% endif %}
+</tr>

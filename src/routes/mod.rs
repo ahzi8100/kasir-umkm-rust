@@ -18,7 +18,23 @@ pub mod auth;
 pub mod beranda;
 pub mod dasbor;
 pub mod kasir;
+pub mod kategori;
 pub mod pengguna;
+pub mod produk;
+
+/// Isian form tombol aktif/nonaktif yang dipakai beberapa halaman.
+#[derive(serde::Deserialize)]
+pub struct AktifForm {
+    /// Status tujuan: `true` untuk mengaktifkan, `false` untuk menonaktifkan.
+    /// Mengirim status tujuan (bukan "balikkan status") membuat klik ganda aman.
+    pub aktif: String,
+}
+
+impl AktifForm {
+    pub fn nilai(&self) -> bool {
+        self.aktif == "true"
+    }
+}
 
 /// Menyusun seluruh rute beserta middleware-nya.
 pub fn router(state: AppState) -> Router {
@@ -51,6 +67,15 @@ pub fn router(state: AppState) -> Router {
             "/pengguna/{id}/reset-password",
             post(pengguna::reset_password),
         )
+        // Tahap 3
+        .route("/produk", get(produk::daftar).post(produk::buat))
+        .route("/produk/baru", get(produk::form_baru))
+        .route("/produk/{id}/ubah", get(produk::form_ubah))
+        .route("/produk/{id}", post(produk::ubah))
+        .route("/produk/{id}/aktif", post(produk::atur_aktif))
+        .route("/kategori", get(kategori::daftar).post(kategori::buat))
+        .route("/kategori/{id}", post(kategori::ganti_nama))
+        .route("/kategori/{id}/hapus", post(kategori::hapus))
         .fallback(error::tidak_ditemukan)
         // Layer yang ditambahkan belakangan membungkus layer sebelumnya.
         // Urutan dari dalam ke luar: cek Origin → penampil error → trace.

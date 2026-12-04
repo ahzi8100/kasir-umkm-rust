@@ -1,8 +1,8 @@
 //! Bantuan merender template Askama, data layout bersama, dan filter kustom.
 
 use askama::Template;
-use axum::http::HeaderMap;
-use axum::response::Html;
+use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::response::{Html, IntoResponse, Redirect, Response};
 
 use crate::error::AppError;
 use crate::models::pengguna::PenggunaLogin;
@@ -25,12 +25,78 @@ pub fn adalah_htmx(headers: &HeaderMap) -> bool {
     headers.contains_key("hx-request") && !headers.contains_key("hx-history-restore-request")
 }
 
+/// Balasan setelah aksi berhasil yang berpindah halaman.
+///
+/// Request htmx dibalas header `HX-Redirect` (htmx yang memindahkan halaman),
+/// sedangkan form biasa dibalas redirect `303 See Other`.
+pub fn arahkan(headers: &HeaderMap, url: &str) -> Response {
+    if adalah_htmx(headers) {
+        let mut respons = StatusCode::OK.into_response();
+        if let Ok(nilai) = HeaderValue::from_str(url) {
+            respons.headers_mut().insert("HX-Redirect", nilai);
+        }
+        respons
+    } else {
+        Redirect::to(url).into_response()
+    }
+}
+
+/// Tautan ke halaman sebelumnya dan berikutnya untuk daftar panjang.
+pub struct Paginasi {
+    pub hal: i64,
+    pub url_sebelumnya: Option<String>,
+    pub url_berikutnya: Option<String>,
+}
+
+impl Paginasi {
+    /// Membuat tautan paginasi yang tetap membawa filter yang sedang dipakai.
+    ///
+    /// `param` berisi pasangan nama dan nilai filter; nilai kosong dilewati.
+    pub fn baru(path: &str, param: &[(&str, &str)], hal: i64, ada_berikutnya: bool) -> Paginasi {
+        let url_untuk = |nomor: i64| {
+            let mut query: Vec<String> = param
+                .iter()
+                .filter(|(_, nilai)| !nilai.is_empty())
+                .map(|(nama, nilai)| format!("{nama}={}", encode_url(nilai)))
+                .collect();
+            query.push(format!("hal={nomor}"));
+            format!("{path}?{}", query.join("&"))
+        };
+        Paginasi {
+            hal,
+            url_sebelumnya: (hal > 1).then(|| url_untuk(hal - 1)),
+            url_berikutnya: ada_berikutnya.then(|| url_untuk(hal + 1)),
+        }
+    }
+}
+
+/// Mengubah teks menjadi aman untuk query string URL (percent-encoding).
+fn encode_url(teks: &str) -> String {
+    let mut hasil = String::new();
+    for byte in teks.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                hasil.push(char::from(byte))
+            }
+            _ => hasil.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    hasil
+}
+
+/// Membaca nomor halaman dari query string; nilai tidak sah menjadi 1.
+pub fn nomor_halaman(teks: Option<&str>) -> i64 {
+    teks.and_then(|t| t.trim().parse::<i64>().ok())
+        .filter(|&n| n >= 1)
+        .unwrap_or(1)
+}
+
 /// Pesan singkat yang tampil di atas halaman.
 #[derive(Debug, Clone)]
 pub struct Pesan {
     /// `sukses` atau `gagal`, dipakai sebagai nama kelas CSS.
     pub jenis: &'static str,
-    pub teks: &'static str,
+    pub teks: String,
 }
 
 /// Memetakan kode `?pesan=<kode>` ke teks tetap.
@@ -38,10 +104,10 @@ pub struct Pesan {
 /// Teks tidak pernah diambil langsung dari URL, supaya orang lain tidak bisa
 /// membuat tautan yang menampilkan pesan palsu di aplikasi kita.
 pub fn pesan_dari_kode(kode: &str) -> Option<Pesan> {
-    let sukses = |teks| {
+    let sukses = |teks: &str| {
         Some(Pesan {
             jenis: "sukses",
-            teks,
+            teks: teks.to_string(),
         })
     };
     match kode {
@@ -102,11 +168,11 @@ impl Layout {
         self
     }
 
-    /// Menambahkan pesan gagal dengan teks tetap.
-    pub fn dengan_pesan_gagal(mut self, teks: &'static str) -> Layout {
+    /// Menambahkan pesan gagal, misalnya hasil validasi yang ditolak.
+    pub fn dengan_pesan_gagal(mut self, teks: impl Into<String>) -> Layout {
         self.pesan = Some(Pesan {
             jenis: "gagal",
-            teks,
+            teks: teks.into(),
         });
         self
     }
@@ -148,5 +214,41 @@ pub mod filters {
         _: &dyn askama::Values,
     ) -> askama::Result<String> {
         Ok(format_tanggal(nilai.borrow()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paginasi_membawa_filter_dan_melewati_nilai_kosong() {
+        let p = Paginasi::baru("/produk", &[("q", "mi goreng"), ("kategori", "")], 2, true);
+        assert_eq!(
+            p.url_sebelumnya.as_deref(),
+            Some("/produk?q=mi%20goreng&hal=1")
+        );
+        assert_eq!(
+            p.url_berikutnya.as_deref(),
+            Some("/produk?q=mi%20goreng&hal=3")
+        );
+
+        let awal = Paginasi::baru("/produk", &[], 1, false);
+        assert!(awal.url_sebelumnya.is_none());
+        assert!(awal.url_berikutnya.is_none());
+    }
+
+    #[test]
+    fn nomor_halaman_tidak_sah_menjadi_satu() {
+        assert_eq!(nomor_halaman(None), 1);
+        assert_eq!(nomor_halaman(Some("3")), 3);
+        assert_eq!(nomor_halaman(Some("0")), 1);
+        assert_eq!(nomor_halaman(Some("abc")), 1);
+    }
+
+    #[test]
+    fn kode_pesan_tidak_dikenal_diabaikan() {
+        assert!(pesan_dari_kode("produk-dibuat").is_some());
+        assert!(pesan_dari_kode("<script>").is_none());
     }
 }

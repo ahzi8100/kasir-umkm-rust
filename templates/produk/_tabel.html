@@ -1,0 +1,25 @@
+{% if produk.is_empty() %}
+<p>Tidak ada produk yang cocok.</p>
+{% else %}
+<div class="overflow-auto">
+<table class="rapat">
+  <thead>
+    <tr>
+      <th>Nama</th>
+      <th>Kategori</th>
+      <th class="angka">Harga jual</th>
+      {% if boleh_kelola %}<th class="angka">Harga beli</th>{% endif %}
+      <th class="angka">Stok</th>
+      <th>Status</th>
+      {% if boleh_kelola %}<th>Aksi</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in produk %}
+    {% include "produk/_baris.html" %}
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% include "komponen/paginasi.html" %}

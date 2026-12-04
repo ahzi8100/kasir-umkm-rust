@@ -8,6 +8,8 @@ use sqlx::PgPool;
 pub mod auth;
 pub mod pengaturan;
 pub mod pengguna;
+pub mod produk;
+pub mod stok;
 
 /// Memastikan database bisa dihubungi, dipakai oleh `GET /health`.
 pub async fn cek_database(db: &PgPool) -> Result<(), sqlx::Error> {
@@ -24,4 +26,12 @@ pub fn adalah_pelanggaran_unik(error: &sqlx::Error) -> bool {
     error
         .as_database_error()
         .is_some_and(|e| e.is_unique_violation())
+}
+
+/// `true` jika error berasal dari pelanggaran foreign key, misalnya kategori
+/// yang dipilih ternyata sudah dihapus.
+pub fn adalah_pelanggaran_fk(error: &sqlx::Error) -> bool {
+    error
+        .as_database_error()
+        .is_some_and(|e| e.is_foreign_key_violation())
 }

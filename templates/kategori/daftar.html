@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "komponen/macros.html" as m %}
+{% block konten %}
+<hgroup>
+  <h1>Kategori</h1>
+  <p><a href="/produk">&larr; Kembali ke produk</a></p>
+</hgroup>
+<form method="post" action="/kategori" class="form-sempit">
+  {% call m::field("Nama kategori baru", "nama", nama_baru, error.untuk("nama")) %}{% endcall %}
+  <button type="submit">Tambah kategori</button>
+</form>
+{% if kategori.is_empty() %}
+<p>Belum ada kategori.</p>
+{% else %}
+<div class="overflow-auto">
+<table class="rapat">
+  <thead>
+    <tr><th>Nama</th><th class="angka">Jumlah produk</th><th>Aksi</th></tr>
+  </thead>
+  <tbody>
+    {% for k in kategori %}
+    <tr>
+      <td>
+        <form method="post" action="/kategori/{{ k.id }}">
+          <fieldset role="group">
+            <input type="text" name="nama" value="{{ k.nama }}" aria-label="Nama kategori {{ k.nama }}" required maxlength="50">
+            <button type="submit" class="outline">Ganti nama</button>
+          </fieldset>
+        </form>
+      </td>
+      <td class="angka">{{ k.jumlah_produk }}</td>
+      <td>
+        <form method="post" action="/kategori/{{ k.id }}/hapus"
+              hx-post="/kategori/{{ k.id }}/hapus"
+              hx-confirm="Hapus kategori {{ k.nama }}? {{ k.jumlah_produk }} produk akan menjadi tanpa kategori.">
+          <button type="submit" class="secondary outline">Hapus</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

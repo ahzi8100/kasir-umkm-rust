@@ -157,3 +157,68 @@ diri, minimal satu pemilik aktif, reset password).
 - Askama 0.16 mewajibkan `{% endcall %}` setelah setiap `{% call %}`.
 - Navigasi hanya menampilkan menu yang halamannya sudah ada di tahap ini; menu
   lain ditambahkan di tahap yang membangunnya.
+
+## Tahap 3 — Kategori dan produk
+
+**Status:** selesai · tag `tahap-3`
+
+**Yang dibangun**
+
+- Migrasi `0003_produk_stok.sql`; model `Kategori`, `Produk` (`src/models/produk.rs`),
+  `JenisMutasi` dan `MutasiStok` (`src/models/stok.rs`), serta `Halaman<T>`,
+  `BARIS_PER_HALAMAN`, `MAKS_HARGA`, `MAKS_STOK` (`src/models/mod.rs`).
+- `src/services/stok.rs`: `ubah_stok(tx, produk_id, jumlah, jenis, transaksi_id,
+  pengguna_id, catatan)` dengan update bersyarat dan pencatatan mutasi; satu-satunya
+  kode yang mengubah `produk.stok`.
+- `src/services/produk.rs`: cari (nama/barcode dengan `ILIKE` yang di-escape,
+  kategori, status, paginasi 50), ambil, buat dengan stok awal (mutasi `stok_awal`
+  jika > 0), ubah tanpa stok, aktif/nonaktif, serta tambah/ganti nama/hapus kategori.
+  Pelanggaran `UNIQUE`/foreign key diterjemahkan menjadi pesan ramah.
+- Rute `/produk`, `/produk/baru`, `/produk/{id}/ubah`, `/produk/{id}`,
+  `/produk/{id}/aktif`, `/kategori`, `/kategori/{id}`, `/kategori/{id}/hapus`.
+- Template `produk/daftar.html`, `produk/_tabel.html`, `produk/_baris.html`,
+  `produk/form.html`, `kategori/daftar.html`, `komponen/paginasi.html`.
+- Helper `views::arahkan` (HX-Redirect atau 303), `views::Paginasi`, `nomor_halaman`.
+- `scripts/seed_demo.sql`: 5 kategori dan 25 produk generik (sebagian berbarcode,
+  5 di bawah stok minimum) dengan mutasi `stok_awal`; menolak berjalan jika belum
+  ada pemilik atau produk sudah ada.
+
+**Cara mencoba**
+
+```bash
+cargo run      # sekali, agar migrasi 0003 dan akun pemilik ada
+docker compose exec -T db psql -U kasir -d kasir < scripts/seed_demo.sql
+```
+
+1. Login sebagai pemilik → menu **Produk**: 25 produk tampil, 5 bertanda "menipis".
+2. Ketik "mi" di kotak cari: tabel berubah tanpa memuat ulang halaman, URL ikut berubah.
+3. **Tambah produk**: coba barcode `8990000000011` (sudah dipakai) → pesan
+   "Barcode sudah dipakai produk lain" di bawah field, isian lain tetap ada.
+4. **Ubah** sebuah produk: tidak ada field stok; stok tetap sama setelah disimpan.
+5. **Nonaktifkan** produk (konfirmasi muncul) → baris berubah di tempat.
+6. **Kelola kategori**: tambah, ganti nama, hapus (produk menjadi "Tanpa kategori").
+7. Login sebagai kasir: daftar produk tampil tanpa tombol kelola dan tanpa harga beli.
+
+**Tes:** `tests/produk.rs` (mutasi stok awal, stok awal 0, barcode dipangkas dan
+kosong → `NULL`, barcode duplikat ramah, ubah produk tidak mengubah stok, `ubah_stok`
+menolak stok negatif dan jumlah 0, hapus kategori, kategori unik, filter pencarian,
+paginasi, partial htmx dan header `Vary`, hak akses kasir, nonaktif lewat htmx, error
+per field) serta unit test validasi form produk, `pola_ilike`, `normalisasi_barcode`,
+`Halaman`, dan `Paginasi`.
+
+**Keputusan di luar dokumen**
+
+- Kasir tidak melihat kolom harga beli (modal) di daftar produk.
+- Filter status bawaan daftar produk adalah "Aktif"; produk nonaktif tampil lewat
+  filter "Nonaktif" atau "Semua".
+- Query produk memakai `SELECT p.*, k.nama AS nama_kategori ...`; `FromRow`
+  mencocokkan kolom menurut nama, jadi daftar kolom tidak perlu diulang.
+- Filter opsional ditulis dengan pola `($1::text IS NULL OR ...)` agar SQL tetap
+  statis (sqlx 0.9 mewajibkan teks SQL `&'static str` kecuali ditandai
+  `AssertSqlSafe`).
+- Batas input: harga ≤ Rp1.000.000.000 dan stok/jumlah ≤ 1.000.000, supaya
+  perkalian harga × jumlah jauh dari batas `i64`.
+- Respons `GET /produk` diberi header `Vary: HX-Request`.
+- Hapus kategori memakai `hx-confirm`; handler membalas `HX-Redirect` untuk htmx
+  atau 303 untuk form biasa (`views::arahkan`).
+- `Pesan.teks` menjadi `String` agar pesan gagal bisa memuat alasan validasi.

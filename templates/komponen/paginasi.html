@@ -1,0 +1,13 @@
+{% if paginasi.url_sebelumnya.is_some() || paginasi.url_berikutnya.is_some() %}
+<nav class="paginasi" aria-label="Halaman">
+  <ul>
+    <li>{% if let Some(url) = paginasi.url_sebelumnya %}<a href="{{ url }}">&larr; Sebelumnya</a>{% endif %}</li>
+  </ul>
+  <ul>
+    <li>Halaman {{ paginasi.hal }}</li>
+  </ul>
+  <ul>
+    <li>{% if let Some(url) = paginasi.url_berikutnya %}<a href="{{ url }}">Berikutnya &rarr;</a>{% endif %}</li>
+  </ul>
+</nav>
+{% endif %}

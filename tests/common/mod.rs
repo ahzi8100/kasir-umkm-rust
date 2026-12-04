@@ -16,6 +16,7 @@ use tower::ServiceExt;
 use kasir_umkm::config::Config;
 use kasir_umkm::models::pengguna::Peran;
 use kasir_umkm::services::pengguna::{self, PenggunaBaru};
+use kasir_umkm::services::produk::{self, DataProduk};
 use kasir_umkm::{AppState, buat_app};
 
 /// Konfigurasi untuk tes. `DATABASE_URL` tidak dipakai karena pool sudah
@@ -146,4 +147,50 @@ pub async fn masuk_sebagai(
     let id = buat_pengguna(db, username, peran).await;
     let cookie = login(app, username).await;
     (id, cookie)
+}
+
+/// Data produk sederhana untuk tes.
+pub fn data_produk(nama: &str, harga_jual: i64) -> DataProduk {
+    DataProduk {
+        kategori_id: None,
+        barcode: None,
+        nama: nama.to_string(),
+        satuan: "pcs".to_string(),
+        harga_jual,
+        harga_beli: harga_jual * 8 / 10,
+        stok_minimum: 0,
+    }
+}
+
+/// Membuat produk dengan stok awal tertentu, mengembalikan id-nya.
+pub async fn buat_produk(
+    db: &PgPool,
+    nama: &str,
+    harga_jual: i64,
+    stok: i32,
+    pengguna_id: i64,
+) -> i64 {
+    produk::buat(db, &data_produk(nama, harga_jual), stok, pengguna_id)
+        .await
+        .unwrap()
+}
+
+/// Stok produk saat ini langsung dari database.
+pub async fn stok_produk(db: &PgPool, produk_id: i64) -> i32 {
+    sqlx::query_scalar("SELECT stok FROM produk WHERE id = $1")
+        .bind(produk_id)
+        .fetch_one(db)
+        .await
+        .unwrap()
+}
+
+/// Jumlah seluruh mutasi stok sebuah produk (harus sama dengan stoknya).
+pub async fn total_mutasi(db: &PgPool, produk_id: i64) -> i64 {
+    sqlx::query_scalar(
+        "SELECT COALESCE(SUM(jumlah), 0)::BIGINT FROM mutasi_stok WHERE produk_id = $1",
+    )
+    .bind(produk_id)
+    .fetch_one(db)
+    .await
+    .unwrap()
 }

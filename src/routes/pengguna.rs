@@ -10,6 +10,7 @@ use serde::Deserialize;
 use crate::auth::Pemilik;
 use crate::error::AppError;
 use crate::models::pengguna::{Pengguna, PenggunaLogin, Peran};
+use crate::routes::AktifForm;
 use crate::services;
 use crate::services::pengguna::PenggunaBaru;
 use crate::state::AppState;
@@ -147,12 +148,6 @@ pub async fn buat(
     Ok((StatusCode::UNPROCESSABLE_ENTITY, html).into_response())
 }
 
-#[derive(Deserialize)]
-pub struct AktifForm {
-    /// `true` untuk mengaktifkan, `false` untuk menonaktifkan.
-    aktif: String,
-}
-
 /// `POST /pengguna/{id}/aktif`: htmx menerima baris baru, form biasa diarahkan ulang.
 pub async fn atur_aktif(
     State(state): State<AppState>,
@@ -161,8 +156,7 @@ pub async fn atur_aktif(
     headers: HeaderMap,
     Form(form): Form<AktifForm>,
 ) -> Result<Response, AppError> {
-    let aktif = form.aktif == "true";
-    let pengguna = services::pengguna::atur_aktif(&state.db, pemilik.id, id, aktif).await?;
+    let pengguna = services::pengguna::atur_aktif(&state.db, pemilik.id, id, form.nilai()).await?;
 
     if adalah_htmx(&headers) {
         Ok(render(&BarisPengguna {
